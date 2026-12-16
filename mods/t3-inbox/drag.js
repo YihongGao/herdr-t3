@@ -5,13 +5,13 @@ import { focusPane } from "./zoom.js";
 import { pointerGone, POINTER_WATCH, pointerMoved } from "./tip.js";
 import { detailsAt, detailsFor } from "./details.js";
 import { MOTION } from "./motion.js";
-import { SLIM, CARD_GAP, LIST_TOP } from "./list-view.js";
+import { SLIM, STACK, CARD_GAP, MEMBER, LIST_TOP } from "./list-view.js";
 import { byCard } from "./row-model.js";
 import { setPinned } from "./pins.js";
 import { alpha } from "./color.js";
 
 export function inboxDrag(view, t, model, actions) {
-  const { list, pins, pinned, put, out, busy, hidden, settledAt, working, since, state, viewing, napUntil, wake, napRows } = model;
+  const { list, sp, groups, pins, pinned, put, out, busy, hidden, settledAt, working, since, state, viewing, napUntil, wake, napRows } = model;
   const { settle, unsettle, unpinRow, go } = actions;
   const zoom = Number(settings()?.zoom) || 1;
   // Dragging, as T3's sidebar (Sidebar.drag.ts, Sidebar.pointer.ts): a press and a 6px move lifts a row, which follows the pointer
@@ -22,6 +22,10 @@ export function inboxDrag(view, t, model, actions) {
   // `view.back` stays and the release (or Esc, or leaving) hands the keyboard back.
   if (d && !list.some((a) => a.address === d.from)) d = view.drag = null;
   const dragging = Boolean(d?.moved);
+  // A group's header lifts too, to reorder the spaces: every group folds to its header, and a line shows where it will land.
+  if (view.groupDrag && !groups.some((g) => g.space.id === view.groupDrag.id)) view.groupDrag = null;
+  const regrouping = view.groupDrag?.moved ? view.groupDrag : null;
+  const held = () => view.drag || view.sweep || view.groupDrag || view.back;
   const lifted = dragging ? list.find((a) => a.address === d.from) : null;
   const sectionOf = (a) => hidden(a) ? "snoozed" : pins.includes(a.address) ? "pinned" : settledAt(a) ? "settled" : working(a) ? "working" : "active";
   const from = lifted ? sectionOf(lifted) : null;
@@ -47,7 +51,10 @@ export function inboxDrag(view, t, model, actions) {
     if (busy(lifted)) return to.section === "settled" ? null : { section: "active", gap: null };
     if (to.section === "settled") return { section: "settled", gap: !view.open ? null : others(put)[0]?.address ?? "head-settled" };
     const recent = (a) => ({ address: a.address, since: since(a), blocked: state(a) === "blocked" });
-    const rest = others(out), at = from === "settled" ? 0 : rest.filter((x) => byCard(recent(x), recent(lifted)) < 0).length;
+    // It goes back to its own space's group, whatever group it's over; folded, that shows no gap.
+    const own = groups.find((g) => g.space.id === lifted.space);
+    if (own?.folded) return { section: "active", gap: null };
+    const rest = others(out).filter((x) => x.space === lifted.space), at = from === "settled" ? 0 : rest.filter((x) => byCard(recent(x), recent(lifted)) < 0).length;
     return { section: "active", gap: !rest.length ? "head-active" : rest[at]?.address ?? "end-active" };
   })();
   const target = dragging ? d.target?.section ?? null : null;
@@ -78,9 +85,11 @@ export function inboxDrag(view, t, model, actions) {
     const xs = pinned.map((x) => x.address), i = xs.indexOf(a.address);
     return pinTo(xs.slice(upper && a.address !== d?.from ? i : i + 1).find((x) => x !== d?.from));
   };
-  // The gap: a card and the list's spacing in Pinned and Active, a slim row in Settled.
-  const cardH = lifted && !fromShelf ? d.height : view.cardH ?? 78;
-  const gap = (key) => div().id(`gap-${key}`).flex_none().h(plan?.gap !== key ? 0 : plan.section === "settled" ? SLIM : cardH + CARD_GAP)
+  // The gap: a card and its section's spacing in Pinned and Active, a slim row in Settled.
+  // A card in Pinned is taller than in its group, as it names its space: one headed for the other opens what it will take there.
+  const landing = plan?.section === "settled" ? SLIM
+    : (plan?.section === from ? d.height : plan?.section === "pinned" ? view.cardH ?? 78 : view.memberH ?? MEMBER) + (plan?.section === "pinned" ? CARD_GAP : STACK);
+  const gap = (key) => div().id(`gap-${key}`).flex_none().h(plan?.gap !== key ? 0 : landing)
     .when(dragging, (el) => el.transition("height", MOTION));
   // Each droppable row sits in a lane: the gap that opens above it, the row (folding away once the lifted one is
   // headed elsewhere, holding its place until then) with the list's spacing, and after the last, the end gap.
@@ -88,7 +97,7 @@ export function inboxDrag(view, t, model, actions) {
     .child(gap(a.address))
     .child(v_flex().id(`hold-${a.address}`).flex_none()
       .when(dragging && d.from === a.address, (el) => el.overflow_hidden().opacity(0).h(plan ? 0 : d.height + spacing).transition("height", MOTION))
-      .child(fly(a.address, section === "settled" || section === "snoozed" ? "slim" : "card", draw(a))).when(spacing > 0, (el) => el.child(div().h(spacing).flex_none())))
+      .child(fly(a.address, section === "settled" || section === "snoozed" ? "slim" : section === "pinned" ? "card" : "member", draw(a))).when(spacing > 0, (el) => el.child(div().h(spacing).flex_none())))
     .when(i === xs.length - 1, (el) => el.child(gap(`end-${section}`))));
   // T3's boundaries: Pinned and Active labels, shown only while dragging; the list opens room for them.
   const boundary = (id, text, section, to) => h_flex().id(id).flex_none().overflow_hidden().h(dragging ? 24 : 0)
@@ -121,7 +130,7 @@ export function inboxDrag(view, t, model, actions) {
       aim(s === "pinned" ? pinNear(a, (e.local_position?.y ?? 0) < (e.bounds?.height ?? 0) / 2) : s === "working" || s === "snoozed" ? null : { section: s }, cx);
     });
   // A drag's or sweep's release doesn't also click the row or button it ends on.
-  const justDropped = () => view.drag?.moved || view.sweep?.moved || Date.now() - (view.dropped ?? 0) < 250;
+  const justDropped = () => view.drag?.moved || view.sweep?.moved || view.groupDrag?.moved || Date.now() - (view.dropped ?? 0) < 250;
   const open = (a) => (_e, cx) => {
     if (justDropped() || view.hot === `snooze-${a.address}`) return;
     go(a);
@@ -159,9 +168,27 @@ export function inboxDrag(view, t, model, actions) {
     cx.notify();
   };
   const swept = (a) => Boolean(view.sweep?.moved && view.sweep.keys.includes(a.address));
+  // Before or after a group by its header's half; a space stays among its machine's.
+  const aimGroup = (id, after, cx) => {
+    const g = view.groupDrag, machine = (x) => sp.find((s) => s.id === x)?.machine ?? null;
+    if (!g?.moved) return;
+    const to = id === g.id || machine(id) !== machine(g.id) ? null : { id, after };
+    if (JSON.stringify(g.target ?? null) === JSON.stringify(to)) return;
+    g.target = to;
+    cx.notify();
+  };
+  const liftGroup = (id) => (e) => { view.groupDrag = { id, at: e.position, moved: false, target: null }; };
+  const dropGroup = () => {
+    const { id, target } = regrouping, order = sp.map((s) => s.id), from = order.indexOf(id);
+    if (!target) return;
+    order.splice(from, 1);
+    const to = order.indexOf(target.id) + (target.after ? 1 : 0);
+    if (to !== from) run("space.move", { id, index: to + 1 });
+  };
   const finish = (cx) => {
-    if (!view.drag && !view.sweep && !view.back) return;
+    if (!held()) return;
     if (window().active === false) return cancelDrag();
+    if (regrouping) { dropGroup(); view.dropped = Date.now(); return endDrag(); }
     const moved = (dragging && drop(cx)) || (Boolean(view.sweep?.moved) && applySweep(cx));
     if (dragging) view.landed = { key: d.from, y: ghostTop() - TOP };
     if (dragging || view.sweep?.moved) view.dropped = Date.now();
@@ -181,13 +208,13 @@ export function inboxDrag(view, t, model, actions) {
   // `view.back` is set only once something lifted.
   function endDrag(restore = true) {
     const back = restore ? view.back : null;
-    view.drag = view.sweep = view.back = null;
+    view.drag = view.sweep = view.groupDrag = view.back = null;
     if (back?.pane) focusPane(back.pane);
     else if (back?.terminal) run("pane.focus", { terminal: back.terminal });
     return null;
   }
   function cancelDrag() {
-    if (view.drag?.moved || view.sweep?.moved) view.dropped = Date.now();
+    if (view.drag?.moved || view.sweep?.moved || view.groupDrag?.moved) view.dropped = Date.now();
     endDrag();
   }
 
@@ -195,7 +222,7 @@ export function inboxDrag(view, t, model, actions) {
   function watchDrag(cx) {
     view.dragWatch?.cancel();
     view.dragWatch = cx.timer.every(POINTER_WATCH, (cx) => {
-      if (!(view.drag || view.sweep || view.back)) view.dragWatch.cancel();
+      if (!held()) view.dragWatch.cancel();
       else if (window().active === false || pointerGone(view.dragBox)) view.leftSidebar(cx);
     });
   }
@@ -204,8 +231,8 @@ export function inboxDrag(view, t, model, actions) {
   // label or the Settled shelf sit there) it lands where the badge says, as T3 keeps the last target past the
   // list's ends; off a side it goes back.
   view.leftSidebar = (cx) => {
-    if (!(view.drag || view.sweep || view.back)) return;
-    const p = (view.drag ?? view.sweep)?.last, w = view.width ?? Infinity, h = view.height ?? Infinity;
+    if (!held()) return;
+    const p = (view.drag ?? view.sweep ?? view.groupDrag)?.last, w = view.width ?? Infinity, h = view.height ?? Infinity;
     const side = !p || Math.min(p.x, w - p.x) < Math.min(p.y, h - p.y);
     if (window().active === false || side) cancelDrag(); else finish(cx);
     cx.notify();
@@ -214,13 +241,13 @@ export function inboxDrag(view, t, model, actions) {
   const root = (el) => el
     // Esc puts a lifted row back (the sidebar holds the keyboard only while something is lifted).
     .track_focus(view.keys).on_key_down((e, cx) => {
-      if (e.keystroke !== "escape" || !(view.drag || view.sweep || view.back)) return;
+      if (e.keystroke !== "escape" || !held()) return;
       cancelDrag();
       cx.stop_propagation();
       cx.notify();
     })
     .on_mouse_move((e, cx) => {
-      const g = view.drag ?? view.sweep;
+      const g = view.drag ?? view.sweep ?? view.groupDrag;
       if (!g || (!g.moved && Math.hypot(e.position.x - g.at.x, e.position.y - g.at.y) <= 6)) return;
       if (!g.moved) { view.back = focused(); view.keys.focus(); watchDrag(cx); }
       else pointerMoved(e.position);
@@ -239,8 +266,8 @@ export function inboxDrag(view, t, model, actions) {
     return !lifted || d.y == null ? null : div().id("drag-ghost").absolute().left(8).right(8)
       .top(ghostTop())
       .rounded(6).bg(t.selected).shadow_lg()
-      .child(fromShelf ? draw.slim(lifted, true) : draw.card(lifted, true));
+      .child(fromShelf ? draw.slim(lifted, true) : draw.card(lifted, true, from === "active"));
   };
 
-  return { d, dragging, lifted, plan, cardH, rows, hot, verb, badge, others, pinTo, aim, gap, lane, boundary, placeholder, row, open, justDropped, sweepFrom, swept, root, ghost };
+  return { d, dragging, lifted, plan, landing, regrouping, aimGroup, liftGroup, rows, hot, verb, badge, others, pinTo, aim, gap, lane, boundary, placeholder, row, open, justDropped, sweepFrom, swept, root, ghost };
 }

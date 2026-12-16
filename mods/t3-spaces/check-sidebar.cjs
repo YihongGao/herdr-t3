@@ -640,7 +640,7 @@ async function checkInbox() {
   const f = fixture(256), inbox = f.load("t3-inbox"), run = { ...cx, spawn: fn => { fn(run); } };
   const remote = f.agents()[1], k = f.terminals().find(k => k.address === "vps/t2"), child = f.terminals().find(c => c.address === "child");
   child.status = "idle";
-  assert.deepEqual(strings(find(inbox.render(run), "working-header")), ["Working", "1"], "a working tree moves down to Working");
+  assert.deepEqual(strings(find(inbox.render(run), "working-header-s0")), ["Working", "1"], "a working tree moves down to its group's Working");
   fire(find(inbox.render(run), "card-t0"), "on_hover", true, run);
   // Settle sits in the corner faded out, fading in over the state when it's offered (T3's group-hover crossfade).
   const hidden = find(inbox.render(run), "settle-t0"), labels = f.labelled.length;
@@ -693,9 +693,9 @@ async function checkInbox() {
   // The space filter, as T3's project scope: picking a space hides the others' agents; All spaces brings them back.
   const scope = (id) => fire(find(find(inbox.render(run), "inbox-scope-menu").style.content, `scope-${id}`), "on_click", { modifiers: {} }, run);
   scope("s2");
-  assert.ok(find(inbox.render(run), "card-vps/t2") && !find(inbox.render(run), "working-header"), "only the chosen space's agents");
+  assert.ok(find(inbox.render(run), "card-vps/t2") && !find(inbox.render(run), "working-header-s0"), "only the chosen space's agents");
   scope("all");
-  assert.ok(find(inbox.render(run), "working-header"), "all spaces again");
+  assert.ok(find(inbox.render(run), "working-header-s0"), "all spaces again");
   // With the inbox showing, a settled agent's done is no news.
   f.slots["sidebar-lists"] = { id: "sidebar-lists", active: "inbox" };
   f.spaces()[0].tabs[0].status = "done"; f.agents()[0].status = "done";
@@ -794,11 +794,11 @@ async function checkInbox() {
   assert.ok(find(find(root(), "drag-ghost"), "ghost-card-vps/t2"), "the lifted card follows the pointer");
   assert.equal(find(root(), "drag-ghost").style.top, 110, "the pressed spot stays under the pointer");
   assert.equal(h("pinned"), 24); assert.equal(h("active"), 24, "the labels open while it's lifted");
-  assert.equal(h("hold-vps/t2"), 85, "it holds its place, spacing included");
+  assert.equal(h("hold-vps/t2"), 81, "it holds its place, spacing included");
   assert.equal(badge("pin"), null, "over its own section it says nothing");
   over("pinned");
   assert.equal(h("hold-vps/t2"), 0, "headed elsewhere, its place folds");
-  assert.equal(h("gap-head-pinned"), 85, "and empty Pinned opens a gap under its label");
+  assert.equal(h("gap-head-pinned"), 83, "and empty Pinned opens a gap under its label");
   assert.ok(badge("pin"), "the lifted card says Pin");
   release();
   assert.deepEqual(pins(), ["vps/t2"]);
@@ -808,10 +808,10 @@ async function checkInbox() {
   assert.ok(walk(find(root(), "card-vps/t2")).some(n => n.source === "mods/t3-inbox/icons/pin.svg"), "a pin shows its glyph");
 
   lift("card-t0"); over("card-vps/t2", 10);
-  assert.equal(h("gap-vps/t2"), 85, "the upper half of a pin opens a gap above it");
+  assert.equal(h("gap-vps/t2"), 83, "the upper half of a pin opens a gap above it");
   over("card-vps/t2", 60);
   assert.equal(h("gap-vps/t2"), 0);
-  assert.equal(h("gap-end-pinned"), 85, "the lower half opens it below");
+  assert.equal(h("gap-end-pinned"), 83, "the lower half opens it below");
   assert.deepEqual(JSON.parse(JSON.stringify(find(root(), "gap-end-pinned").style.transition)), ["height", { duration: 150, easing: "ease-out" }], "gaps slide natively");
   release();
   assert.deepEqual(pins(), ["vps/t2", "t0"]);
@@ -826,7 +826,7 @@ async function checkInbox() {
   assert.ok(find(root(), "active-placeholder"), "empty Active shows a dashed drop target");
   over("active-placeholder");
   assert.equal(find(root(), "active-placeholder"), null);
-  assert.equal(h("gap-head-active"), 85, "targeted, it opens a gap instead");
+  assert.equal(h("gap-head-active"), 55, "targeted, it opens a gap instead, a card's height in its group");
   assert.ok(badge("unpin"));
   release();
   assert.deepEqual(pins(), ["vps/t2"], "onto Active unpins");
@@ -851,7 +851,7 @@ async function checkInbox() {
   assert.equal(h("gap-vps/t2"), 83, "the gap is the destination's: a card");
   assert.ok(badge("pin"), "a settled row can be pinned");
   over("active-rest");
-  assert.equal(h("gap-head-active"), 83, "the empty space above the shelves counts as Active");
+  assert.equal(h("gap-head-active"), 55, "the empty space above the shelves counts as Active");
   assert.ok(badge("unsettle"));
   release();
   assert.deepEqual(f.labelled.pop(), ["label", "t0", "settled="], "dropped on Active, it's unsettled");

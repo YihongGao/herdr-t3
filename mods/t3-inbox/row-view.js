@@ -1,7 +1,7 @@
 import { div, svg } from "gpui-kit";
 import { v_flex, h_flex, Popup } from "gpui-base";
 import { settings, props } from "herdr";
-import { namer } from "./name.js";
+import { namer, programOf } from "./name.js";
 import { projectMark } from "./project.js";
 import { glow, tip, tipMark, keyOf } from "./tip.js";
 import { MOTION } from "./motion.js";
@@ -10,11 +10,12 @@ import { programIcon } from "./program.js";
 import { statusMark, took } from "./status-mark.js";
 import { stop, within } from "./focus.js";
 import { snoozeButton } from "./snooze.js";
-import { SLIM } from "./list-view.js";
+import { SLIM, INSET } from "./list-view.js";
 import { ago } from "./row-model.js";
 import { openMenu } from "./menu.js";
 import { button, radiusOf } from "./button.js";
 import { worktreeLabel } from "./worktree.js";
+import { focusPane } from "./zoom.js";
 
 // The settle key: the layout's tab bar holds it; a standalone Inbox, its own command.
 const settleKey = () => keyOf("t3-tabs.settle") ? "t3-tabs.settle" : "t3-inbox.settle";
@@ -92,7 +93,8 @@ export function inboxRowView(view, t, model, actions, drag) {
   };
 
   // `ghost`: the copy that follows the pointer, drawn without handlers or ids the list already uses.
-  const card = (a, ghost) => {
+  // `member`: in its space's group, whose header names the space, so the title leads and the corner is beside it.
+  const card = (a, ghost, member) => {
     const st = state(a), on = viewing(a);
     const fact = facts(a), { machine, branch, attention, failed } = fact;
     const linked = checkouts.get(fact, !ghost);
@@ -168,24 +170,25 @@ export function inboxRowView(view, t, model, actions, drag) {
         .child("Settle")
         .when(offer, (el) => stop(view, t, id, el, 6)), { action: on ? settleKey() : undefined, delay }))));
     // T3's card row, 8 in, not T3's 10, so its words and icons end where the buttons' icons above do (t3-tokens「规则」R3).
-    const base = v_flex().id(`${ghost ? "ghost-" : ""}card-${a.address}`).px(8).py(8).flex_none().rounded(6)
+    const base = v_flex().id(`${ghost ? "ghost-" : ""}card-${a.address}`).px(8).py(8).when(Boolean(member), (el) => el.pl(INSET)).flex_none().rounded(6)
       // A working row recedes until it's hovered or in view, as T3's.
       .when(!ghost, (el) => el.opacity(running(a) && !woke(a) && !on && !over ? 0.7 : 1).transition("opacity", MOTION));
     return (ghost ? base : row(base, a, details).role("button").accessibility_label(title(a)).on_hover(hover(a)).when(Boolean(menuMod), context(a))
-      .on_click(open(a)).on_size_change((size) => { view.cardH = size.height / zoom; }))
+      .on_click(open(a)).on_size_change((size) => { view[member ? "memberH" : "cardH"] = size.height / zoom; }))
       .when(on, (el) => el.bg(t.selected))
       .when(!on && !ghost && !dragging && !view.sweep?.moved, (el) => el.when(menu, (m) => m.bg(t.hover)).hover((s) => s.bg(t.hover)).active((s) => s.bg(t.selected)))
-      .child(h_flex().h(20).gap(6).items_center().text_size(12).text_color(t.dim)
+      .when(!member, (el) => el.child(h_flex().h(20).gap(6).items_center().text_size(12).text_color(t.dim)
         .child(avatar(a.space, a.space_name, 16))
         // Lifted, a pin keeps its glyph only while it stays among the pins.
         .when(pins.includes(a.address) && (!ghost || plan?.section === "pinned" || !plan), (el) => el.child(pin(a, ghost)))
         .child(div().flex_1().min_w(0).truncate().child(a.space_name ?? ""))
-        .child(corner))
-      .child(h_flex().h(20).mt(4).gap(6).items_center()
+        .child(corner)))
+      .child(h_flex().h(20).mt(member ? 0 : 4).gap(6).items_center()
         .child(div().flex_1().min_w(0).truncate().text_size(14).when(leads, (el) => el.font_medium())
           .text_color(leads || over || swept(a) ? t.foreground : t.muted).child(title(a)))
         // Marks go on the third line when there is one, as in T3, so the title keeps its whole line.
-        .when(Boolean(marks) && !branch, (el) => el.child(marks)))
+        .when(Boolean(marks) && !branch, (el) => el.child(marks))
+        .when(Boolean(member), (el) => el.child(h_flex().flex_none().text_size(12).text_color(t.dim).child(corner))))
       .when(Boolean(branch), (el) => el.child(h_flex().h(16).mt(2).gap(6).items_center().text_size(12).text_color(t.dim)
         .when(Boolean(linked), (m) => m.child(worktreeMark(a, linked, branch, ghost)))
         // T3's MiddleTruncate: a branch's start and end tell it apart.
@@ -232,6 +235,28 @@ export function inboxRowView(view, t, model, actions, drag) {
       .when(!ghost, (el) => stop(view, t, `slim-${a.address}`, el));
   };
 
+  // A pane with no agent: one slim row, what it is before its name. After it, what tells two alike apart: a shell's folder, or the
+  // mod whose pane goes by its tab's name.
+  const loose = (p, ghost) => {
+    const id = `loose-${p.address}`, own = title(p), name = p.mod && !p.name && own === p.title && p.tabName || own;
+    const more = p.mod ? name !== own && own : p.idle && name === p.program?.name ? (p.cwd ?? "").split(/[\\/]/).pop() : "";
+    const glyph = (p.mod && programIcon(programOf(p), 14, t.dim)) || svg(`mods/t3-inbox/icons/${p.mod ? "app-window" : "terminal"}.svg`).size(14).flex_none().text_color(t.dim);
+    const bright = p.viewing || (!ghost && (view.hot === id || within(view, [id])));
+    const base = h_flex().h(SLIM).pl(INSET).pr(8).gap(6).flex_none().items_center().rounded(6).when(p.viewing, (el) => el.bg(t.selected))
+      .child(glyph)
+      .child(div().min_w(0).truncate().when(p.viewing, (el) => el.font_medium()).text_color(bright ? t.foreground : p.idle ? t.dim : t.muted).child(name))
+      .child(div().flex_1().min_w(0).truncate().text_size(12).text_color(t.dim).child(more || ""))
+      .when(p.since > 0, (el) => el.child(div().flex_none().text_size(12).text_color(t.dim).child(ago(p.since, now))));
+    if (ghost) return base;
+    return stop(view, t, id, base.id(id).role("button").accessibility_label(more ? `${name} ${more}` : name).on_hover(glow(view, id))
+      .when(!p.viewing && !dragging, (el) => el.hover((s) => s.bg(t.hover)).active((s) => s.bg(t.selected)))
+      .when(Boolean(menuMod), (el) => el.on_mouse_down("right", (_e, cx) => openMenu(view, "pane", { pane: p.pane }, cx, menuMod)))
+      .on_click((_e, cx) => {
+        if (justDropped()) return;
+        focusPane(p.pane);
+        cx.notify();
+      }));
+  };
 
-  return { card, slim, flushCheckouts: checkouts.flush };
+  return { card, slim, loose, flushCheckouts: checkouts.flush };
 }
