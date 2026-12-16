@@ -170,9 +170,9 @@ export function inboxDrag(view, t, model, actions) {
   const swept = (a) => Boolean(view.sweep?.moved && view.sweep.keys.includes(a.address));
   // Before or after a group by its header's half; a space stays among its machine's.
   const aimGroup = (id, after, cx) => {
-    const g = view.groupDrag, machine = (x) => sp.find((s) => s.id === x)?.machine ?? null;
+    const g = view.groupDrag, machine = (x) => sp.find((s) => s.id === x)?.machine ?? null, over = groups.find((x) => x.space.id === id);
     if (!g?.moved) return;
-    const to = id === g.id || machine(id) !== machine(g.id) ? null : { id, after };
+    const to = !over || over.fixed || id === g.id || machine(id) !== machine(g.id) ? null : { id, after };
     if (JSON.stringify(g.target ?? null) === JSON.stringify(to)) return;
     g.target = to;
     cx.notify();

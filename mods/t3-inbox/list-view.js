@@ -99,7 +99,7 @@ export function inboxList(view, t, model, drag, draw, cx) {
       .when(!dragging && !regrouping, (e) => e.hover((h) => h.bg(t.hover)).active((h) => h.bg(t.selected)))
       .when(regrouping?.id === s.id, (e) => e.opacity(0.4))
       .role("button").accessibility_label(`${folded ? "Expand" : "Collapse"} ${s.name}${folded && held.length ? `: ${held.join(", ")}` : ""}`)
-      .when(!stray, (e) => e.on_mouse_down("left", drag.liftGroup(s.id)))
+      .when(!g.fixed, (e) => e.on_mouse_down("left", drag.liftGroup(s.id)))
       .when(Boolean(menu) && !stray, (e) => e.on_mouse_down("right", (_e, cx) => openMenu(view, "space", { id: s.id }, cx, menu)))
       .on_click((_e, cx) => { if (!drag.justDropped()) view.toggleGroup(s.id, "folded", cx); })
       .child(svg(`mods/t3-inbox/icons/chevron-${folded ? "right" : "down"}.svg`).size(CHEVRON).flex_none().text_color(over ? t.foreground : t.dim))

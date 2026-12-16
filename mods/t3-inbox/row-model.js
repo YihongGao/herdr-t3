@@ -138,7 +138,8 @@ function inboxGroups({ spaces, home, scope, out, work, loose, groups }) {
   const strays = new Map(held.filter((x) => !known.has(x.a.space)).map((x) => [x.a.space, { id: x.a.space, name: x.a.space_name ?? "", stray: true }]));
   return [...spaces.filter((s) => (!scope.length || scope.includes(s.id)) && (s.id !== home || held.some((x) => x.a.space === s.id))), ...strays.values()].map((space) => {
     const mine = (xs) => xs.filter((x) => x.a.space === space.id), { folded = false, work: workOpen = false, loose: looseOpen = false } = groups[space.id] ?? {};
-    const g = { space, folded, workOpen: workOpen && !folded, looseOpen: looseOpen && !folded, out: mine(out), work: mine(work), loose: loose.filter((p) => p.space === space.id) };
+    // As in Lists, Home doesn't move; nor does a space Herdr doesn't list, which has no place in its order.
+    const g = { space, fixed: space.id === home || Boolean(space.stray), folded, workOpen: workOpen && !folded, looseOpen: looseOpen && !folded, out: mine(out), work: mine(work), loose: loose.filter((p) => p.space === space.id) };
     const seen = (xs, open) => open ? xs : xs.filter((x) => x.viewing);
     const rows = (xs) => xs.map((x) => x.a);
     return { ...g, blocked: g.out.filter((x) => x.blocked).length, done: g.out.filter((x) => x.done).length,
