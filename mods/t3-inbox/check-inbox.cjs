@@ -2967,6 +2967,19 @@ test("dragging a group's header folds every group and moves its space where the 
   assert.deepEqual([f.calls.filter(([name]) => name === "space.move"), f.mod.groupDrag], [[], null]);
 });
 
+test("Home and a space Herdr doesn't list keep their place: neither lifts, and a space dropped on either stays put", () => {
+  const f = fixture(); terminals(f); f.add("A"); f.add("H").space = "home"; f.add("X").space = "s9"; f.render();
+  assert.equal(find(f.tree, "group-home").handlers["on_mouse_down:left"], undefined, "as in Lists, Home doesn't move");
+  for (const [over, y] of [["home", 30], ["home", 2], ["s9", 2], ["s9", 30]]) {
+    f.mod.dropped = 0;
+    f.event("group-s1", "on_mouse_down:left", { position: { x: 20, y: 50 } });
+    f.event("t3-inbox-root", "on_mouse_move", { position: { x: 20, y: 70 } }); f.render();
+    f.event(`group-aim-${over}`, "on_mouse_move", { local_position: { x: 20, y }, bounds: { height: 32 } }); f.render();
+    f.event("t3-inbox-root", "on_mouse_up:left");
+    assert.deepEqual(f.calls.filter(([name]) => name === "space.move"), [], `over ${over} at ${y}`);
+  }
+});
+
 test("a sweep across a folded group leaves the cards it hides", async () => {
   const f = fixture(), all = [...f.context.spaces(), { id: "s3", name: "Three", tabs: [] }]; f.context.spaces = () => all;
   f.add("A", "idle", 300); f.add("B", "idle", 200).space = "s2"; f.add("C", "idle", 100).space = "s3";
