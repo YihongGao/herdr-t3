@@ -92,7 +92,11 @@ export default class System extends View {
     const dir = `${appHome()}/data/t3-system`;
     await this.lease(`${dir}/lease`);
     const usage = parseWindows(await readTextFile(`${dir}/usage.json`), Date.now());
-    if (!usage && !checking() && !(Date.now() - (this.started ?? 0) < RETRY)) {
+    // Each start that brings nothing doubles the wait, up to 32 times: a helper that can't run (a policy that blocks scripts)
+    // isn't paid for every 10 s.
+    if (usage) this.tries = 0;
+    else if (!checking() && Date.now() - (this.started ?? -Infinity) >= RETRY * 2 ** (this.tries ?? 0)) {
+      if (this.started != null) this.tries = Math.min((this.tries ?? 0) + 1, 5);
       this.started = Date.now();
       // The helper holds a mutex, so a second Herdr window starting one too is harmless.
       await exec("powershell.exe", helperLaunch(`${appHome()}/mods/t3-system/usage-windows.ps1`, dir), { timeout: 20000 });

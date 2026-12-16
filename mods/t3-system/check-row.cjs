@@ -96,6 +96,15 @@ const press = (r, b) => { const el = find(r.view.render(), "usage"); fire(el, "o
   assert.equal(starts(r).length, 1);
   r.later(6000); r.tick(); await r.settled();
   assert.equal(starts(r).length, 2);
+  // Still nothing: each start doubles the wait (10 s, 20 s, …), so a helper that can't run isn't started every 10 s.
+  r.later(11000); r.tick(); await r.settled();
+  assert.equal(starts(r).length, 2, "the third start waits 20 s");
+  r.later(10000); r.tick(); await r.settled();
+  assert.equal(starts(r).length, 3);
+  // A sample resets it: the next start after the helper goes is back to 10 s.
+  r.files[FILE] = helper(r); r.tick(); await r.settled();
+  r.later(10001); delete r.files[FILE]; r.tick(); await r.settled();
+  assert.equal(starts(r).length, 4);
   // A file older than 10 s is nothing sampling, as a missing one.
   r = row({ platform: "windows" });
   r.files[FILE] = helper(r, { at: r.now() - 10001 });
