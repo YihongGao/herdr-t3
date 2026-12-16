@@ -2967,6 +2967,18 @@ test("dragging a group's header folds every group and moves its space where the 
   assert.deepEqual([f.calls.filter(([name]) => name === "space.move"), f.mod.groupDrag], [[], null]);
 });
 
+test("a sweep across a folded group leaves the cards it hides", async () => {
+  const f = fixture(), all = [...f.context.spaces(), { id: "s3", name: "Three", tabs: [] }]; f.context.spaces = () => all;
+  f.add("A", "idle", 300); f.add("B", "idle", 200).space = "s2"; f.add("C", "idle", 100).space = "s3";
+  f.mod.groups.s2 = { folded: true }; f.render(); f.mod.hovered = "A"; f.render();
+  f.event("settle-A", "on_mouse_down:left");
+  f.event("t3-inbox-root", "on_mouse_move", { position: { x: 20, y: 300 } }); f.render();
+  f.event("card-C", "on_mouse_move"); f.render();
+  f.event("t3-inbox-root", "on_mouse_up:left"); f.flush();
+  await new Promise(setImmediate);
+  assert.deepEqual(f.labelled.map((l) => l.split("=")[0]), ["label A settled", "label C settled"]);
+});
+
 test("a card dragged out of Pinned opens its gap in its own space's group", () => {
   const f = fixture(); f.add("A", "idle", 300); f.add("P", "idle", 200).space = "s2"; f.add("B", "idle", 100).space = "s2"; f.pins = ["P"]; f.render();
   f.mod.drag = { from: "P", moved: true, y: 100, grab: 10, height: 78, target: { section: "active" } }; f.render();
