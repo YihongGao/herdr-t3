@@ -56,7 +56,7 @@ export function inboxList(view, t, model, drag, draw, cx) {
   const showMore = view.open && put.length > view.limit;
   const zoom = Number(settings()?.zoom) || 1;
   const lit = (id, color) => view.hot === id ? t.foreground : color;
-  const scoped = sp.filter((s) => scope.includes(s.id));
+  const scoped = sp.filter((s) => scope.includes(s.id)), menu = props()?.menu;
   const lane = (section, xs, draw, spacing) => drag.lane(section, xs, draw, spacing, fly);
   const member = (a, ghost) => card(a, ghost, true);
   // Where a card dropped in Active goes: its own space's group.
@@ -85,7 +85,7 @@ export function inboxList(view, t, model, drag, draw, cx) {
   // A space's header, folding its group. Hovered or on the keyboard's way it offers a new tab there and the space's menu; else,
   // folded, what it holds: who needs the person, who's at work, and its panes with no agent.
   const groupHead = (g) => {
-    const { space: s, folded } = g, { stray } = s, id = `group-${s.id}`, addId = `${id}-add`, moreId = `${id}-more`, menu = props()?.menu;
+    const { space: s, folded } = g, { stray } = s, id = `group-${s.id}`, addId = `${id}-add`, moreId = `${id}-more`;
     const over = !dragging && !regrouping && !stray && (view.overGroup === id || within(view, [id, addId, moreId]));
     const count = (key, mark, n, color) => n > 0 && h_flex().id(`${id}-${key}`).gap(4).flex_none().items_center().text_color(color).child(mark).child(String(n));
     const icon = (name, color) => svg(`mods/t3-inbox/icons/${name}.svg`).size(12).flex_none().text_color(color);
