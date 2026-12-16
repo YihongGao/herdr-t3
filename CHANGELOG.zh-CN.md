@@ -7,7 +7,7 @@
 - Inbox 按 space 分组。每个 space 在列表里的位置固定，agent 跑完会回到自己的组，排在不需要你的前面。Working 改为每组里的收纳区。Pinned 仍在各组上方，Snoozed、Settled 仍在底部，所有 space 共用。
 - 没有 agent 的窗格也出现在 Inbox 里，在所在组默认折叠的 **Panes** 中：终端（例如 `caffeinate -i`、dev server 或空闲 shell）和 mod 窗格（例如 Excalidraw 画板）。之前只能从 Lists、Go to 或面包屑菜单找到。
 - 点组标题折叠整组，拖动它调整 space 顺序，悬停时出现 New tab 和 space 菜单。
-- macOS 上，侧栏设置按钮上方多了一行，显示这台 Mac 的 CPU、GPU、内存和磁盘用量。点一下看具体数字：负载、内存压力、swap 和剩余空间。只有可能要你处理的才变色：内存看 macOS 报告的内存压力，磁盘到 90% 变黄、95% 变红。每 3 秒读一次；侧栏隐藏或窗口看不见时不读。
+- macOS 和 Windows 上，侧栏设置按钮上方多了一行，显示这台机器的 CPU、GPU、内存和磁盘用量。点一下看具体数字：macOS 是负载、内存压力和 swap，Windows 是内存和提交量，两者都有剩余空间。只有可能要你处理的才变色：内存在 macOS 看内存压力，在 Windows 看提交量，到 90% 变黄、95% 变红；磁盘到 90% 变黄、95% 变红。每 3 秒读一次；侧栏隐藏或窗口看不见时不读。Windows 上由 Herdr 启动的隐藏 PowerShell 负责读取，这一行不再需要数据后它会自己退出。其他系统上这一行隐藏。
 
 ## 2026-12-10
 

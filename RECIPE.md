@@ -219,7 +219,7 @@ root: row, background=canvas, terminal_menu=t3-menu
 │  ├─ sidebar-lists: stack, active=inbox
 │  │  ├─ lists: column → spaces:t3-spaces / agents:t3-agents [equal, min90]
 │  │  └─ inbox: t3-inbox
-│  ├─ sidebar-usage: t3-system {block:"sidebar-usage"} [36, macOS only]
+│  ├─ sidebar-usage: t3-system {block:"sidebar-usage"} [36, macOS and Windows; hidden elsewhere]
 │  └─ sidebar-footer: t3-chrome {footer:true} [44]
 ├─ work: column, chrome
 │  ├─ work-view: stack, active=work-away
