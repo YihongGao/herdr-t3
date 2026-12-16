@@ -85,6 +85,12 @@
     "cmd-shift-w": "overlay.close",
     "ctrl-alt-x": "overlay.close"
   },
+  "mod:t3-system": {
+    "cmd-w": "overlay.close",
+    "ctrl-alt-shift-x": "overlay.close",
+    "cmd-shift-w": "overlay.close",
+    "ctrl-alt-x": "overlay.close"
+  },
   "mod:t3-actions": {
     "cmd-w": "overlay.close",
     "ctrl-alt-shift-x": "overlay.close",

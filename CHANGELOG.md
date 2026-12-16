@@ -7,6 +7,7 @@ English · [中文](CHANGELOG.zh-CN.md)
 - Inbox groups agents by space. Each space keeps its place in the list, so an agent that finishes comes back to its own group, above the ones that don't need you. Working is now a shelf inside each group. Pinned stays above the groups; Snoozed and Settled stay at the bottom for every space.
 - Panes with no agent are in Inbox too, in their group's folded **Panes**: terminals such as `caffeinate -i`, a dev server or an idle shell, and mods' panes such as an Excalidraw drawing. Before, only Lists, Go to and the breadcrumb's menu led to them.
 - Click a group's header to fold it, drag it to reorder spaces, and hover it for New tab and the space's menu.
+- On macOS, a row above the sidebar's Settings button shows how much of this Mac's CPU, GPU, RAM and disk is in use. Click it for the numbers behind it: load, memory pressure, swap and free space. Only what you may have to act on gets a color: RAM when macOS reports memory pressure, the disk from 90% (amber) and 95% (red). It reads every 3 seconds, and not at all while the sidebar is hidden or the window is out of sight.
 
 ## 2026-12-10
 

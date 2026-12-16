@@ -18,6 +18,13 @@ What the [RECIPE](../../../RECIPE.md) leaves out of the sidebar's frame: exact g
 - Sidebar hidden or narrow: the tab bar reserves room for the lights.
 - Windows: 28px window buttons at the end of the bar, the `window-end` block (see [tab-bar](tab-bar.md)).
 
+## Usage row
+
+- macOS only (elsewhere the block sizes itself to 0): 36px over the footer, a 32px button 8 in and 4 from the top, its content 16 in, over the Settings icon. Four equal cells 6 apart: name (10px `muted`), share (11px), and a 3px bar under them. Below 50px a cell drops its `%`, so `100` still fits at the 208 sidebar. Where no GPU reports, its cell goes and the rest share the width.
+- The color rule is `toneOf` (`mods/t3-system/usage.js`): `ansi3`, then `ansi1`, for RAM by macOS's memory pressure and for the disk by its share. CPU and GPU never light: agents at work fill them, and there is nothing to do about it.
+- RAM is Activity Monitor's Memory Used, without cached files. The disk is all that isn't free in the APFS container, so it reads higher than this volume's own files.
+- One `sh` every 3 seconds (each command Herdr starts forks the whole app), none while the sidebar is hidden or the window isn't visible. CPU comes from `iostat`: `top` spends about a second of CPU on each reading.
+
 ## Footer
 
 - 44px high. 32px buttons 4 apart (t3-tokens P3; radius 8, 16px icons), 8 in from the side and 4 from the top: Herdr Settings (where the layout's options are too), then Clean up (`trash-2` icon, running `t3-tabs.cleanup`, which opens its dialog), a plain 32px icon button with no count and never disabled: whether a shell is idle takes a probe, so a press with nothing in it gets a toast ([dialogs](dialogs.md#clean-up)). Its tooltip reads `Clean up` with its shortcut.
