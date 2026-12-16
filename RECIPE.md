@@ -219,6 +219,7 @@ root: row, background=canvas, terminal_menu=t3-menu
 │  ├─ sidebar-lists: stack, active=inbox
 │  │  ├─ lists: column → spaces:t3-spaces / agents:t3-agents [equal, min90]
 │  │  └─ inbox: t3-inbox
+│  ├─ sidebar-usage: t3-system {block:"sidebar-usage"} [36, macOS and Windows; hidden elsewhere]
 │  └─ sidebar-footer: t3-chrome {footer:true} [44]
 ├─ work: column, chrome
 │  ├─ work-view: stack, active=work-away
@@ -249,7 +250,7 @@ floating root: tabs-keys:t3-tabs {part:"keys"}, bottom/end, visually empty
 
 Sidebar, work and panel columns are `resizable:false` inside, keeping their outside dividers. `spaces` gets `{newMenu:"t3-new-menu"}`; `inbox` gets `{newMenu:"t3-new-menu",home:"t3-tabs.home",menu:"t3-menu"}`. `main` and `home-main` share the pane frame settings above. The floating `tabs-keys` copy owns commands, Home and per-space panel sync; other `t3-tabs` copies share navigation.
 
-Required mods: `t3-chrome`, `t3-spaces`, `t3-agents`, `t3-inbox`, `t3-tabs`, `t3-pane`, `t3-home`, `t3-files`, `t3-new-menu`, `t3-picker`, `t3-actions`, `t3-menu`. Adapt the matching shipped mods where they exist. Inbox, Home and Files are new. Keep the shipped `workspace-status` and program artwork. UI icons are Lucide (24 grid, 1.75 stroke) in each mod's own `icons/`; Files and Review trees use T3/Pierre shapes. A mod can't import outside its folder: shared modules live in `shared/` and `scripts/sync.sh` copies them.
+Required mods: `t3-chrome`, `t3-spaces`, `t3-agents`, `t3-inbox`, `t3-tabs`, `t3-pane`, `t3-home`, `t3-files`, `t3-new-menu`, `t3-picker`, `t3-actions`, `t3-menu`, `t3-system`. Adapt the matching shipped mods where they exist. Inbox, Home and Files are new. Keep the shipped `workspace-status` and program artwork. UI icons are Lucide (24 grid, 1.75 stroke) in each mod's own `icons/`; Files and Review trees use T3/Pierre shapes. A mod can't import outside its folder: shared modules live in `shared/` and `scripts/sync.sh` copies them.
 
 ### Install
 

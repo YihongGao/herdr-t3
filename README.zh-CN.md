@@ -86,6 +86,7 @@ git clone --depth 1 https://github.com/JinJieBeWater/herdr-t3 && herdr-t3/script
 - `t3-agents`：置顶一个 Snooze 中的 agent、结束它的 Snooze 时，运行 `hc label <agent> snoozed=`。
 - `t3-actions`：读取 ComputerName，用 `open -Ra` 检测编辑器，通过 `open` 打开所选目录；Review 行异步复用Review页的只读Git范围助手，不执行Git写操作。
 - `t3-chrome`：macOS 上缩放变化时，改写已安装的 `layouts/herdr-t3.json` 里的窗口按钮位置，让按钮留在品牌栏的中线上；同时改写其中侧栏的最小宽度，让侧栏不窄过它的顶行。
+- `t3-system`：只读，在 macOS 和 Windows 上、仅在这台机器上，供用量那一行显示，侧栏可见时每 3 秒一次。macOS：一个 `sh` 运行 `iostat`、`sysctl`、`vm_stat`、`ioreg` 和 `df`。Windows：读一个 JSON 文件，由 Herdr 启动的隐藏 `usage-windows.ps1` PowerShell 写入；这一行不再显示或 Herdr 关闭后不久它会自己结束；文件和这一行不断更新的租约在 `data/t3-system/`。其他系统上这一行隐藏。
 - `t3-files`：只读，在 space 所在的机器上执行：`git rev-parse`、`git status`、`git check-ignore` 和 `git ls-files`（带 `--no-optional-locks`，不会往 `.git` 里写东西），用 `sh` 列文件夹，在其他机器上也用它查文件大小、搜路径；不在 Git 里时用 `find`；其他机器上的图片用 `base64` 传回。显示的图片复制到 `cache/t3-files/`，mod 停止时删掉。macOS 上的右键菜单：Open、Reveal in Finder 和 Open with 执行 `open`；Insert into agent terminal 借剪贴板粘贴进本标签最后活动的终端，然后恢复你原来的剪贴板。
 - `t3-spaces`、`t3-agents`、`t3-inbox`、`t3-tabs`、`t3-new-menu`、`t3-picker`、`t3-actions`：为每个 space 的图标，在 space 所在的位置（它的机器上）运行 `git rev-parse --show-toplevel`、`sh` 文件检测和 `base64`；找到的图标复制到 `cache/t3-icons/`。
 - `t3-menu`：在 space 的目录里（它的机器上）运行 `git rev-parse`，为菜单区分链接工作树和仓库自己的 checkout。`t3-chrome`、`t3-tabs`、`t3-files`：在标签所在的目录里（本机）运行 `git rev-parse --show-toplevel`，判断 Review 能不能读。
