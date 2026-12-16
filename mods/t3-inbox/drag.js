@@ -157,8 +157,8 @@ export function inboxDrag(view, t, model, actions) {
     cx.stop_propagation();
     view.sweep = { action, origin: a.address, at: e.position, moved: false, keys: [a.address] };
   };
-  // Within the section it started in, as T3's.
-  const sweepList = () => view.sweep.action === "settle" ? (pins.includes(view.sweep.origin) ? pinned : out).filter((x) => !busy(x) && !x.mod) : view.sweep.action === "unsnooze" ? napRows : rows;
+  // Within the section it started in, as T3's, over the rows drawn: a folded group's cards are out of the run.
+  const sweepList = () => view.sweep.action === "settle" ? (pins.includes(view.sweep.origin) ? pinned : groups.flatMap((g) => g.outRows)).filter((x) => !busy(x) && !x.mod) : view.sweep.action === "unsnooze" ? napRows : rows;
   const sweepTo = (a, cx) => {
     const xs = sweepList().map((x) => x.address), i = xs.indexOf(view.sweep.origin), j = xs.indexOf(a.address);
     if (i < 0 || j < 0) return;
