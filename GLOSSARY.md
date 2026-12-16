@@ -34,7 +34,7 @@ _Avoid_: host、server
 ## 侧栏
 
 **Inbox**：
-按注意力组织的侧栏：需要你的 agent 是上方的卡片，其余收进底部的收纳区。
+按注意力组织的侧栏：每个 space 一个 space 分组，需要你的 agent 是组里的卡片，其余收进收纳区。
 _Avoid_: Focus（旧名）、通知
 
 **Lists**：
@@ -44,9 +44,17 @@ _Avoid_: 列表模式
 **卡片**：
 Inbox 上方代表一个 agent 的条目（或一个声明了 `inbox: true` 的 mod pane）。
 
+**space 分组**：
+Inbox 里一个 space 的那一段：标题行，它需要你的卡片，再是它的 Working 和 Panes 收纳区。按 Spaces 的顺序排；点标题折叠，拖标题调整 space 顺序，Home 和 Herdr 没列出的 space 拖不动。
+_Avoid_: section、分区
+
 **收纳区**：
-Inbox 底部可折叠的分组：Working、Snoozed、Settled。
+Inbox 里可折叠的一栏。每个 space 分组里有 Working 和 Panes；Snoozed、Settled 在底部，所有 space 共用。
 _Avoid_: drawer、文件夹
+
+**Panes**：
+space 分组里的收纳区，放这个 space 里没有 agent 的窗格：不是 agent 启动的终端（程序或 shell），以及不在 agent 标签里、也不是卡片的 mod 窗格。不能 Settle、Snooze、置顶或拖动。
+_Avoid_: Terminals（旧名）、loose（代码里的名字）
 
 **Pinned**：
 被置顶的 agent 所在的分组，保留人排的顺序；Inbox 和 Agents 列表共用一份置顶。

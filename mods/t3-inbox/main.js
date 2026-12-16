@@ -1,5 +1,5 @@
 // The Inbox, as T3's, a group to each space: in it the agents still asking for attention as cards, latest news first, then its
-// Working and Terminals folded. Pinned leads the groups; Snoozed and Settled are below them all.
+// Working and Panes folded. Pinned leads the groups; Snoozed and Settled are below them all.
 // Settled and snoozed live on the agent's own terminal (`settled=<ms>:<turn>`, `snoozed=<wake ms>`): every mod sees them and they end with it.
 
 import { View } from "gpui-kit";

@@ -13,13 +13,13 @@ Geometry, constants and edge rules of the Inbox sidebar (`t3-inbox`) and its Sno
 
 ## Groups
 
-- Pinned leads. Then every space but Home is a group, in the spaces' order and empty or not, so an agent always comes back to the same place. Home gets one only for an agent in it; an agent whose space Herdr doesn't list gets one at the end, which can't be moved and has no menu.
+- Pinned leads. Then every space but Home is a group, in the spaces' order and empty or not, so an agent always comes back to the same place. Home gets one only for an agent in it; an agent whose space Herdr doesn't list gets one at the end, with no menu. Neither of those two moves, as Home doesn't in Lists.
 - Header: 32px, radius 6, 8 above all but the first: a 12px chevron, the 16px mark, the medium name. A click folds the group. Hovered or focused it offers the space's menu and New tab (20px buttons); right-click opens the same menu.
 - Folded, the header counts blocked and done (a 6px dot, `blocked` if any is blocked, else `ansi2`), Working and Panes. It still shows the row in view.
 - A card in a group leaves its space's name to the header: 26 in, its words under the mark, the state beside the title, 54px with a branch, 1 apart. Pinned cards keep their three lines.
 - Working and Panes are shelves inside the group, each folded at first and shown only with entries. Their header stands with the group's cards, a 14px icon before the label.
 - Panes holds what has no agent, Home's excepted: live terminals, but not those an agent started (that agent's card stands for them), and mods' panes, such as a drawing, but not mod cards nor one in a tab with an agent (going to the agent shows it). Idle shells go last and dimmer. Rows are 36px: a 14px icon (a terminal's prompt, else the mod's own or a window), title, 12px `dim` note, then how long ago a terminal was opened. The note is an idle shell's folder when it's named only by its program; a mod's pane with no title of its own goes by its tab's given name, with the mod's title as the note. No Settle, Snooze, pin or drag, and `agent.next` and the row keys don't stop there.
-- Dragging a header 6px folds every group to its header and draws a 2px `accent` line before or after the one under the pointer, by its half; only among spaces of the same machine. Esc, leaving by a side or deactivation cancels, as for cards.
+- Dragging a header 6px folds every group to its header and draws a 2px `accent` line before or after the one under the pointer, by its half; only among spaces of the same machine, and never against Home's group or one Herdr doesn't list. Esc, leaving by a side or deactivation cancels, as for cards.
 
 ## Shelves
 
@@ -91,7 +91,7 @@ Geometry, constants and edge rules of the Inbox sidebar (`t3-inbox`) and its Sno
 - In Pinned, the drop goes before or after a card by its upper or lower half. Active and Settled keep their own ordering; no manual positions there. Settled's page length stays fixed as entries enter and leave.
 - Release inside the sidebar commits the target and never opens the row. Leaving past the top or bottom commits the last target. Leaving by a side, Esc, the row disappearing or the window deactivating cancels. Deactivation cancels sweeps too, even with a valid target at a top or bottom edge.
 - The list holds keyboard focus only while dragging, then gives it back to the pane.
-- Sweep: press Settle or Un-settle, cross rows of the same section, release to act on the whole run. Wake sweeps the same way.
+- Sweep: press Settle or Un-settle, cross rows of the same section, release to act on the whole run. Settle's run is the cards drawn: a folded group's cards stay out of it. Wake sweeps the same way.
 - Snoozed takes no drops: a drop can't choose a time.
 
 ## Motion
@@ -132,6 +132,6 @@ Geometry, constants and edge rules of the Inbox sidebar (`t3-inbox`) and its Sno
 
 ## Reveal the row in view
 
-- An external jump to a space-filtered agent or mod card widens the filter to all spaces and saves it. The first draw and choosing a filter while already viewing an agent leave the filter alone. Lists mode never widens Inbox's filter.
+- An external jump to a space-filtered agent, mod card or pane with no agent widens the filter to all spaces and saves it. The first draw and choosing a filter while already viewing an agent leave the filter alone. Lists mode never widens Inbox's filter.
 - While the Inbox is visible in the active window, bringing a different agent, mod card or pane with no agent into view reveals its row with the smallest scroll needed. A row already under the pointer stays put. This also reaches the row in a folded shelf or past the Settled page without changing the shelf or page.
 - Use the same viewport for cards and shelves. Resolve the latest address on the next draw against the viewport's actual direct children, not the agent order. Wheel input, hiding Inbox, switching to Lists, or deactivating or closing the window cancels a queued request before it is sent to the viewport. A sent request is one-shot: redraws and reordering do not pull the view back, and scrolling never takes terminal focus.
