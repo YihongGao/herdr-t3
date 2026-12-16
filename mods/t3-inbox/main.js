@@ -1,4 +1,5 @@
-// The Inbox, as T3's: the agents still asking for attention as cards, latest news first, with Working, Snoozed and Settled below.
+// The Inbox, as T3's, a group to each space: in it the agents still asking for attention as cards, latest news first, then its
+// Working and Panes folded. Pinned leads the groups; Snoozed and Settled are below them all.
 // Settled and snoozed live on the agent's own terminal (`settled=<ms>:<turn>`, `snoozed=<wake ms>`): every mod sees them and they end with it.
 
 import { View } from "gpui-kit";
@@ -9,7 +10,7 @@ import { descendants, ownStatus, stillSettled, terminalByAddress } from "./tree.
 import { inboxFacts } from "./facts.js";
 import { inboxWorktrees } from "./worktree.js";
 import { stopsInit, stopsEnd, focusRoot, enter } from "./focus.js";
-import { FIRST, trackInboxRows, inboxInView, inboxFields, inboxSections } from "./row-model.js";
+import { FIRST, trackInboxRows, inboxInView, inboxFields, inboxSections, inboxLoose } from "./row-model.js";
 import { DAY, initCustom, customView } from "./snooze.js";
 import { SEARCH_KEYS, inboxMatches, inboxSearchResults, pickInboxSpace } from "./filter.js";
 import { step } from "./list.js";
@@ -58,7 +59,8 @@ export default class Inbox extends View {
     // it had ended then, and for one that just stopped, when its run started.
     this.changed = readLocal("changes", {});
     this.open = localStorage.getItem("settled.open") === "true";
-    this.workOpen = localStorage.getItem("working.open") === "true";
+    // By space, what isn't as it starts: `folded`, and `work` or `loose` when that shelf is open.
+    this.groups = readLocal("groups", {});
     this.napOpen = localStorage.getItem("snoozed.open") === "true";
     // The card whose snooze menu is open, and the row its keys are on.
     this.napMenu = null;
@@ -216,6 +218,14 @@ export default class Inbox extends View {
     inboxActions(this, base).go(result.a);
   }
 
+  toggleGroup(id, part, cx) {
+    const { [part]: on, ...rest } = this.groups[id] ?? {}, next = on ? rest : { ...rest, [part]: true };
+    if (Object.keys(next).length) this.groups[id] = next;
+    else delete this.groups[id];
+    localStorage.setItem("groups", JSON.stringify(this.groups));
+    cx.notify();
+  }
+
   settleKey(cx) {
     inboxActions(this, this.compute(cx)).settleInView(cx);
   }
@@ -281,27 +291,29 @@ export default class Inbox extends View {
         address: `pane:${p.pane}`, status: modStatus(p) ?? "idle", focused: p.pane === f?.pane,
         space: s.id, space_name: s.name, program: { name: p.title, ...programOf(p) } }));
     }))];
-    const inView = inboxInView(every, all, f);
+    const inView = inboxInView(every, all, f), term = terminalByAddress(all);
+    const loose = inboxLoose({ every, ps, sp, term, f, home: homeSpace });
+    // The row a jump reveals: an agentless pane's too, though only an agent's counts as in view to the keys and to Settle.
+    const route = inView ?? loose.find((p) => p.viewing)?.address ?? null;
     // As T3's route reveal: an agent brought into view from elsewhere (a key, the picker, its pane) that the space
     // filter hides widens the filter to every space, kept. Not on the first draw, and a filter you pick isn't undone.
     // Only while the Inbox is the mode (or docked alone): moving about in Lists isn't bringing a card into view.
     const sidebar = parts, { stack } = sidebar, inboxMode = !stack || stack.active === "inbox", active = window()?.active;
-    const routeChanged = this.inView !== undefined && inView !== this.inView;
+    const routeChanged = this.route !== undefined && route !== this.route;
     const searching = Boolean(this.inline.query), visible = revealVisible(sidebar, active);
     // As in T3, a route reached while search replaces the list waits until the normal rows return.
-    if (searching && routeChanged) this.searchRoute = visible ? inView : null;
-    const normalRoute = !searching && (routeChanged || (this.searchRoute && this.searchRoute === inView));
+    if (searching && routeChanged) this.searchRoute = visible ? route : null;
+    const normalRoute = !searching && (routeChanged || (this.searchRoute && this.searchRoute === route));
     if (!searching || !visible) this.searchRoute = null;
-    if (inboxMode && normalRoute && inView && this.scope.length) {
-      const a = every.find((x) => x.address === inView);
+    if (inboxMode && normalRoute && route && this.scope.length) {
+      const a = [...every, ...loose].find((x) => x.address === route);
       if (a && !this.scope.includes(a.space)) { this.scope = []; localStorage.setItem("scope", "[]"); this.limit = FIRST; }
     }
     if (!visible) this.cancelReveal();
-    else if (normalRoute) this.requestReveal(inView === this.hovered ? null : inView, cx);
-    this.inView = inView;
+    else if (normalRoute) this.requestReveal(route === this.hovered ? null : route, cx);
+    this.route = route;
     // A space that's gone reads as all; its id stays stored, so the scope returns with it.
     const scope = this.scope.filter((id) => sp.some((s) => s.id === id));
-    const term = terminalByAddress(all);
     // The key reports an explicit return; a label cleared by Undo, even in another window, keeps its place.
     const unsettled = shared(KEY.unsettled) ?? {};
     const returned = new Set(all.filter((k) => unsettled[k.address] !== undefined && unsettled[k.address] !== this.unsettledBefore[k.address]
@@ -344,20 +356,19 @@ export default class Inbox extends View {
       changed: state(a) === ownStatus(a.status, a.address, all) ? tabs.get(a.tab)?.changed_at : null,
     })), all, now, cx);
     const sections = inboxSections(every.map((a) => ({ a, address: a.address, settledAt: settledAt(a), hidden: hidden(a),
-      working: working(a), viewing: viewing(a), since: since(a), begun: begun(a), napUntil: napUntil(a), blocked: state(a) === "blocked" })),
-      { scope, pins, workOpen: this.workOpen, napOpen: this.napOpen, open: this.open, limit: this.limit });
-    const { pinned, out, work, nap, put, busyRows, napRows, rows, next } = sections;
+      working: working(a), viewing: viewing(a), since: since(a), begun: begun(a), napUntil: napUntil(a), blocked: state(a) === "blocked", done: state(a) === "done" })),
+      { scope, pins, spaces: sp, home: homeSpace, loose, groups: this.groups, napOpen: this.napOpen, open: this.open, limit: this.limit });
+    const { cards, ordered, napRows, rows, next } = sections;
     // A menu whose card went (snoozed, gone) or now needs the person closes, as T3's.
-    if (this.napMenu && ![...pinned, ...out, ...busyRows].some((a) => a.address === this.napMenu && state(a) !== "blocked")) this.napMenu = null;
+    if (this.napMenu && !cards.some((a) => a.address === this.napMenu && state(a) !== "blocked")) this.napMenu = null;
     // Back on time: the next wake redraws (the minute tick would be up to a minute late).
     if (next !== this.nextWake) {
       this.wakeTimer?.cancel();
       this.nextWake = next;
       this.wakeTimer = next < Infinity ? cx.timer.after(Math.min(next - now, DAY), (cx) => { this.nextWake = null; cx.notify(); }) : null;
     }
-    if (publish) this.publishRows(inboxMode, [...pinned, ...out, ...busyRows], [...napRows, ...rows], inView,
-      [...pinned, ...out, ...work, ...nap, ...put]);
-    return { now, all, ps, sp, f, every, inView, inboxMode, scope, term, pins, wake, facts, ...fields, ...sections };
+    if (publish) this.publishRows(inboxMode, cards, [...napRows, ...rows], inView, ordered);
+    return { now, all, ps, sp, f, every, inView, route, inboxMode, scope, term, pins, wake, facts, ...fields, ...sections };
   }
 
   // `cards` lead the rows, and say how many: the tab bar's Settle goes on to the next of them (the layout's after_away option).
@@ -376,10 +387,9 @@ export default class Inbox extends View {
   render(cx) {
     if (props()?.customSnooze) return customView(this);
     const t = theme(), zoom = Number(settings()?.zoom) || 1;
-    const model = this.compute(cx, false), { pinned, out, busyRows, napRows, inView, inboxMode, work, nap, put } = model;
+    const model = this.compute(cx, false), { cards, ordered, napRows, inView, inboxMode } = model;
     const tree = v_flex().id("t3-inbox-root").relative().size_full().min_h(0).bg(t.chrome).text_size(14)
       .on_size_change((size) => { this.height = size.height / zoom; this.width = size.width / zoom; });
-    const cards = [...pinned, ...out, ...busyRows], ordered = [...pinned, ...out, ...work, ...nap, ...put];
     let drawn = new Set();
     const { query } = this.inline;
     if (query) {

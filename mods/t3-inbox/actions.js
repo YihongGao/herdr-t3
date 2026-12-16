@@ -6,7 +6,7 @@ import { KEY } from "./store.js";
 import { pinList, unpin, putBack } from "./pins.js";
 
 export function inboxActions(view, model) {
-  const { every, viewing, term, napUntil, wake, state, settledAt, busy, pinned, out, busyRows } = model;
+  const { every, viewing, term, napUntil, wake, state, settledAt, busy, cards } = model;
   // A row moving away from under the pointer reports no leave.
   const away = (a, cx) => {
     if (view.hovered !== a.address) return;
@@ -32,7 +32,7 @@ export function inboxActions(view, model) {
   // Putting away the agent in view moves on to the next card down the list, from the top past the end, as T3 does;
   // one in the background moves nothing.
   const moveOn = (xs) => {
-    const cards = [...pinned, ...out, ...busyRows], i = cards.findIndex(viewing);
+    const i = cards.findIndex(viewing);
     if (i < 0 || !xs.includes(cards[i])) return false;
     // With a Home in the layout, that's where it lands: what to look at next stays the person's to say; unless they chose
     // the next card (the layout's after_away option), and Home once none is left. Review goes back the tab bar's way.

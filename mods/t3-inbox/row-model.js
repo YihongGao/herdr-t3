@@ -1,4 +1,5 @@
 import { descendants, kidStatus, ownStatus, subAgents, treeStatus } from "./tree.js";
+import { isSubAgent } from "./name.js";
 
 // The settled tail opens on this many, then grows by MORE.
 export const FIRST = 10, MORE = 25;
@@ -118,9 +119,37 @@ export function inboxFields({ every, all, term, pending, changed, now, inView })
   return { viewing, settledAt, kids, busy, state, running, napUntil, hidden, woke, since, working, begun, started };
 }
 
+// The panes with no agent, by space: what still runs a program and mods' panes first, shells at their prompt last. One an agent
+// started is that agent's work; a mod's pane beside an agent is seen by going to the agent. Home's own never count.
+export function inboxLoose({ every, ps, sp, term, f, home }) {
+  const listed = new Set(every.map((a) => a.address)), withAgent = new Set(every.filter((a) => !a.mod).map((a) => a.tab));
+  const tabs = new Map(sp.filter((s) => s.id !== home).flatMap((s) => s.tabs.map((c) => [c.id, { ...c, space: s.id }])));
+  const ours = (p) => p.mod ? !withAgent.has(p.tab) : p.terminal && term.get(p.terminal)?.state === "live" && !isSubAgent(p.terminal, term);
+  const loose = ps.map((p) => ({ ...p, address: p.terminal ?? `pane:${p.pane}` })).filter((p) => tabs.has(p.tab) && !listed.has(p.address) && ours(p))
+    .map((p) => ({ ...p, space: tabs.get(p.tab).space, tabName: tabs.get(p.tab).named ? tabs.get(p.tab).name : "", idle: Boolean(p.program?.shell),
+      viewing: p.pane === f?.pane, since: term.get(p.terminal)?.created_ms ?? 0 }));
+  return [...loose.filter((p) => !p.idle), ...loose.filter((p) => p.idle)];
+}
+
+// Every space is a group, in the spaces' order, so an agent always comes back to the same place. Home has one only for an agent
+// in it, and an agent whose space isn't known yet gets one by its own word. Folded, a group or its shelf keeps the row in view.
+function inboxGroups({ spaces, home, scope, out, work, loose, groups }) {
+  const known = new Set(spaces.map((s) => s.id)), held = [...out, ...work];
+  const strays = new Map(held.filter((x) => !known.has(x.a.space)).map((x) => [x.a.space, { id: x.a.space, name: x.a.space_name ?? "", stray: true }]));
+  return [...spaces.filter((s) => (!scope.length || scope.includes(s.id)) && (s.id !== home || held.some((x) => x.a.space === s.id))), ...strays.values()].map((space) => {
+    const mine = (xs) => xs.filter((x) => x.a.space === space.id), { folded = false, work: workOpen = false, loose: looseOpen = false } = groups[space.id] ?? {};
+    // As in Lists, Home doesn't move; nor does a space Herdr doesn't list, which has no place in its order.
+    const g = { space, fixed: space.id === home || Boolean(space.stray), folded, workOpen: workOpen && !folded, looseOpen: looseOpen && !folded, out: mine(out), work: mine(work), loose: loose.filter((p) => p.space === space.id) };
+    const seen = (xs, open) => open ? xs : xs.filter((x) => x.viewing);
+    const rows = (xs) => xs.map((x) => x.a);
+    return { ...g, blocked: g.out.filter((x) => x.blocked).length, done: g.out.filter((x) => x.done).length,
+      out: rows(g.out), work: rows(g.work), outRows: rows(seen(g.out, !folded)), busyRows: rows(seen(g.work, g.workOpen)), looseRows: seen(g.loose, g.looseOpen) };
+  });
+}
+
 // Plain row facts in; ordered sections, visible pages and the next wake out. No storage, commands or timers.
 /** @returns {any} */
-export function inboxSections(every, { scope, pins, workOpen, napOpen, open, limit }) {
+export function inboxSections(every, { scope, pins, spaces, home, loose, groups: kept, napOpen, open, limit }) {
   const list = scope.length ? every.filter((x) => scope.includes(x.a.space)) : every;
   const pinned = pins.map((p) => list.find((x) => x.address === p)).filter((x) => x && !x.hidden);
   const rest = list.filter((x) => !pins.includes(x.address));
@@ -131,10 +160,15 @@ export function inboxSections(every, { scope, pins, workOpen, napOpen, open, lim
   const nap = list.filter((x) => x.hidden).sort((x, y) => x.napUntil - y.napUntil || byAddress(x, y));
   const put = rest.filter((x) => x.settledAt).sort((x, y) => y.settledAt[0] - x.settledAt[0] || byAddress(x, y));
   // Shelves fold by default on this screen; the one in view stays out even folded or past the page, so it's never lost.
-  const busyRows = workOpen ? work : work.filter((x) => x.viewing);
+  const groups = inboxGroups({ spaces, home, scope, out, work, loose, groups: kept });
   const napRows = napOpen ? nap : nap.filter((x) => x.viewing);
   const page = open ? put.slice(0, limit) : [];
   const rows = [...page, ...put.filter((x) => x.viewing && !page.includes(x))];
   const next = Math.min(Infinity, ...every.filter((x) => x.hidden).map((x) => x.napUntil));
-  return { next, ...Object.fromEntries(Object.entries({ list, pinned, out, work, nap, put, busyRows, napRows, rows }).map(([key, xs]) => [key, xs.map((x) => x.a)])) };
+  const flat = Object.fromEntries(Object.entries({ list, pinned, nap, put, napRows, rows }).map(([key, xs]) => [key, xs.map((x) => x.a)]));
+  const all = (key) => groups.flatMap((g) => g[key]);
+  return { next, ...flat, groups, out: all("out"), work: all("work"),
+    // The cards as drawn, and every agent in the order the list would have them with nothing folded.
+    cards: [...flat.pinned, ...groups.flatMap((g) => [...g.outRows, ...g.busyRows])],
+    ordered: [...flat.pinned, ...groups.flatMap((g) => [...g.out, ...g.work]), ...flat.nap, ...flat.put] };
 }
