@@ -47,7 +47,7 @@ echo '{"open":"herdr"}' > "$app/mods/pulls-review/config.json"
 echo '{"global":{"a":"b"},"layout:herdr-t3":{"cmd-p":"old","cmd-x":"mine","cmd-shift-,":"t3-tabs.settings"}}' > "$app/keys.json"
 chmod 640 "$app/keys.json"
 review='{"id":"my-review","type":"block","size":{"px":0},"window_drag":true,"content":{"mod":"pulls-review","props":{"block":"my-review","toggle":false}}}'
-jq --argjson review "$review" '.theme = "win98" | (.. | objects | .focus? | objects | .color) = "accent"
+jq --argjson review "$review" '.theme = "win98" | .link_handlers = ["mine"] | (.. | objects | .focus? | objects | .color) = "accent"
   | (.. | objects | select(.id? == "tabs-row") | .children) |= (. + [$review])' "$src/layouts/herdr-t3.json" > "$layout"
 chmod 644 "$layout"
 mode() { stat -c '%a' "$1" 2>/dev/null || stat -f '%Lp' "$1"; }
@@ -129,6 +129,8 @@ ok test ! -e "$app/themes/catppuccin-latte.json"
 ok cmp -s "$src/extras/themes/t3-code-dark.json" "$app/themes/t3-code-dark.json"
 is .open "$app/mods/pulls-review/config.json" herdr
 is .theme "$layout" win98
+# Herdr adds a link mod here only once, so one dropped by an update never comes back.
+is .link_handlers "$layout" '["mine"]'
 is '[.. | objects | .focus? | objects | .color][0]' "$layout" accent
 review_blocks='[.. | objects | select(.content?.mod? == "pulls-review")]'
 # The ordinary Review bar keeps its count-rendering mode and block props.

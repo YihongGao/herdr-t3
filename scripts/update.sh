@@ -133,7 +133,7 @@ prepare_replacement() {
   chmod "$mode" "$3"
 }
 
-# Keep the theme, valid stack selections, focus ring color and blocks for installed extras.
+# Keep the theme, link handlers, valid stack selections, focus ring color and blocks for installed extras.
 # An installed asciicn wallpaper is one of the choices for what Home shows.
 # The Review bar keeps its props and goes right before tabs-end. Its companion page goes in panel-body.
 review_extra=false
@@ -150,6 +150,7 @@ jq -e --slurpfile old "$layout_input" --argjson review_extra "$review_extra" --a
   | ([$old | .. | objects | select(.content?.mod? == "pulls-review")][0]) as $review
   | ([$old | .. | objects | select(.content?.mod? == "t3-theme-export")][0]) as $export
   | (if $old.theme then .theme = $old.theme else . end)
+  | (if $old.link_handlers then .link_handlers = $old.link_handlers else . end)
   | (.. | objects | .focus? | objects | .color) |= ($c // .)
   | (if $review_extra and $review then (.. | objects | select(.id? == "tabs-row") | .children) |= ((map(.id) | index("tabs-end")) as $i | .[0:$i] + [$review] + .[$i:]) else . end)
   | (if $theme_export and $export then (.. | objects | select(.id? == "work") | .children) |= (. + [$export]) else . end)

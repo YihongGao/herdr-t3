@@ -2,6 +2,10 @@
 
 [English](CHANGELOG.md) · 中文
 
+## 2026-12-17
+
+- `scripts/update.sh` 会保留布局里的 `link_handlers`：负责打开终端里 `cmd` 点击的路径或链接的 mod，更新后照常工作。之前更新会把它去掉，而 Herdr 只会自动启用这类 mod 一次，不会再加回来。如果之前的更新已经去掉了它，请在 `~/.config/herdr-app/layouts/herdr-t3.json` 的 `link_handlers` 里重新加上。
+
 ## 2026-12-16
 
 - Inbox 按 space 分组。每个 space 在列表里的位置固定，agent 跑完会回到自己的组，排在不需要你的前面。Working 改为每组里的收纳区。Pinned 仍在各组上方，Snoozed、Settled 仍在底部，所有 space 共用。
