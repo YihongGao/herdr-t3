@@ -254,7 +254,7 @@ sidebar、work、panel 列内部 `resizable:false`，外分隔线仍可拖。`sp
 
 ### 安装
 
-必需 mod 以真实文件安装（SVG 软链不加载），布局、SVG 和按 context 合并的 keys 放在 `HERDR_APP_HOME` 或 `~/.config/herdr-app`；用 `layout.switch {"name":"herdr-t3"}` 选中。`scripts/update.sh`（需要 `jq`、`rsync`）先验证已装的布局和 keys，替换自己的 mod，保留主题、focus、stack 选择、extra 块和 Review 的 `config.json`，只更新已装的 extras 和主题，合并 keys 时仓库优先，删掉指向已退役命令的绑定，两者都会报告。装了壁纸扩展时给 Home shows 加上 Wallpaper，并把旧的 `t3.settings` 一次性写进 `settings.json`。选项的值、pins 和用户的壁纸都不在被替换的目录里。`scripts/sync.sh` 还会写已装目录和同级的独立仓库。
+必需 mod 以真实文件安装（SVG 软链不加载），布局、SVG 和按 context 合并的 keys 放在 `HERDR_APP_HOME` 或 `~/.config/herdr-app`；用 `layout.switch {"name":"herdr-t3"}` 选中。`scripts/update.sh`（需要 `jq`、`rsync`）先验证已装的布局和 keys，替换自己的 mod，保留主题、link handlers、focus、stack 选择、extra 块和 Review 的 `config.json`，只更新已装的 extras 和主题，合并 keys 时仓库优先，删掉指向已退役命令的绑定，两者都会报告。装了壁纸扩展时给 Home shows 加上 Wallpaper，并把旧的 `t3.settings` 一次性写进 `settings.json`。选项的值、pins 和用户的壁纸都不在被替换的目录里。`scripts/sync.sh` 还会写已装目录和同级的独立仓库。
 
 可选 Review：复制 `extras/mods/pulls-review` 和 `extras/mods/review`，按其指引装配 `jin.review`，在 `panel-body` 末尾加 `review` 页（extra 存在后 update 会自动加页）。布局默认没有 Review 栏；可以自己在 `tabs-end` 前加一个 `review-bar` 块（`pulls-review`，`{block:"review-bar"}`），id 不要用 `review`。壁纸和主题导出（`extras/mods/t3-theme-export`，一个零高的 `work` 块，给 Pi 写 `~/.cache/herdr-app-theme.json`）也是可选；配置见 [extras 使用文档](docs/user/extras.zh-CN.md)。
 

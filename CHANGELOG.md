@@ -2,6 +2,10 @@
 
 English · [中文](CHANGELOG.zh-CN.md)
 
+## 2026-12-17
+
+- `scripts/update.sh` keeps the layout's `link_handlers`: a mod that opens the paths or links you `cmd`-click in a terminal still does after an update. Before, the update dropped it, and Herdr, which turns such a mod on only once, didn't bring it back. If an earlier update dropped yours, add it again to `link_handlers` in `~/.config/herdr-app/layouts/herdr-t3.json`.
+
 ## 2026-12-16
 
 - Inbox groups agents by space. Each space keeps its place in the list, so an agent that finishes comes back to its own group, above the ones that don't need you. Working is now a shelf inside each group. Pinned stays above the groups; Snoozed and Settled stay at the bottom for every space.
