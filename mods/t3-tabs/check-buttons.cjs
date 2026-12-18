@@ -162,7 +162,8 @@ assert.equal(close.style.h, 16); assert.equal(close.items.length, 1); assert.equ
 assert.equal(close.hoverStyle.bg, t.raised, "as T3's tab close, bg-muted"); assert.equal(calls.pop()[0], "t3-tabs.close-tab:b");
 assert.equal(find(root, "tab-b").style.bg, "#ffffff12", "the tab shown: the text color at 7%, as the panel's tabs");
 tabs.overTab = null;
-assert.notEqual(find(tabs.render(), "tab-b-close").items[0]?.src, "mods/t3-tabs/icons/x.svg", "× shows only while the tab is hovered");
+tab.active = false;
+assert.equal(find(tabs.render(), "tab-b-close"), null, "× shows only while the tab is hovered");
 // Move from the name to the icon, rest through the hover watch, then leave without a host leave event.
 {
   const bounds = { x: 400, y: 8, width: 150, height: 24 };
@@ -171,7 +172,7 @@ assert.notEqual(find(tabs.render(), "tab-b-close").items[0]?.src, "mods/t3-tabs/
   env.window.viewport_size = () => ({ width: 1000, height: 700 });
   const eventCx = { ...cx, timer: { every(_ms, tick) { watch = tick; return { cancel() {} }; } } };
   const row = () => find(tabs.render(), "tab-b");
-  const glyph = () => find(tabs.render(), "tab-b-close").items[0].src;
+  const glyph = () => find(tabs.render(), "tab-b-close") ? "mods/t3-tabs/icons/x.svg" : null;
   row().handlers.on_hover(true, eventCx);
   row().handlers.on_mouse_move({ bounds, position }, eventCx);
   position = { x: 413, y: 20 };
@@ -186,7 +187,8 @@ assert.notEqual(find(tabs.render(), "tab-b-close").items[0]?.src, "mods/t3-tabs/
   assert.equal(glyph(), "mods/t3-tabs/icons/x.svg", "stopping near the window edge still inside the tab keeps ×");
   position = { x: 413, y: 40 };
   watch(eventCx);
-  assert.notEqual(glyph(), "mods/t3-tabs/icons/x.svg", "leaving restores the glyph even if the host missed leave");
+  assert.notEqual(glyph(), "mods/t3-tabs/icons/x.svg", "leaving hides × even if the host missed leave");
+  tab.active = true;
 }
 // A middle press closes the tab through the same close-tab path as ×, so a running agent still asks first.
 root = tabs.render();

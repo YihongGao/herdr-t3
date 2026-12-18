@@ -35,10 +35,8 @@ const TAB_GAP = 4;
 // A tab's name gives way to T3's 144px at most, the active one's to 240px; past that the strip scrolls.
 // Unlike T3's, a tab has a floor, so a short name (`Pi`) stays big enough to aim at.
 const TAB_FLOOR = 144, TAB_ACTIVE = 240, TAB_MIN = 96;
-// A tab around its name: padding, the icon's slot (× covers it hovered, tab.js), the gaps and the end slot its status mark keeps.
+// A tab around its name: padding, the icon's slot, the gaps and the end slot × and the status mark share (tab.js).
 const TAB_CHROME = 51;
-// With the Inbox, the tools at the right hug their icon and name: they have no status mark, so no end slot.
-const SNUG_CHROME = 32;
 // A zoomed tab's pane segment around its name: a tab's padding, icon slot and gap, with no ×. The rule between the Inbox's groups.
 const SEG_CHROME = 32, RULE_W = 9;
 // With the Inbox showing, the breadcrumb shows whole while it can: the strip beside it gives way first, down to
@@ -446,7 +444,7 @@ export default class Tabs extends View {
     const segWant = (p, on) => Math.min(on ? TAB_ACTIVE : TAB_FLOOR, this.nameW[`seg-${p.pane}`] ? Math.ceil(this.nameW[`seg-${p.pane}`]) + SEG_CHROME : TAB_FLOOR);
     const want = (e) => e.rule ? RULE_W
       : e.group ? e.group.panes.reduce((sum, p) => sum + segWant(p, p === e.group.z), 2 + (e.group.status ? 16 : 0))
-      : this.nameW[`tab-${e.id}`] ? (ctx ? Math.ceil(this.nameW[`tab-${e.id}`]) + SNUG_CHROME : Math.max(TAB_MIN, Math.ceil(this.nameW[`tab-${e.id}`]) + TAB_CHROME)) : TAB_FLOOR;
+      : this.nameW[`tab-${e.id}`] ? Math.max(ctx ? 0 : TAB_MIN, Math.ceil(this.nameW[`tab-${e.id}`]) + TAB_CHROME) : TAB_FLOOR;
     // With the Inbox the strip asks for what its tabs want and gets what the breadcrumb leaves (measured: stripW); in Lists, the row.
     const area = this.area ?? 0, stripWant = Math.max(0, entries.reduce((sum, e) => sum + want(e) + TAB_GAP, -TAB_GAP));
     this.room = ctx ? this.stripW ?? Math.min(stripWant, area) : area;
@@ -463,9 +461,8 @@ export default class Tabs extends View {
       const status = inbox ? null : statusOf(c);
       const glyph = programIcon(program, 12, t.muted) ?? svg("mods/t3-tabs/icons/terminal.svg").size(12).text_color(t.muted);
       // Shared with the panel's tabs (tab.js); the drag, double-click rename and the click that selects are the bar's own.
-      // A Lists tab keeps its end slot for its status, so its width doesn't move with it; the Inbox's tools have none.
       return tab(this, t, `tab-${c.id}`, { mod: "mods/t3-tabs", label: name, icon: glyph, active: c.active, width: widths.get(c.id), mark: status && statusMark("mods/t3-tabs", t, status, 14),
-        slot: !ctx, closeLabel: "Close tab", closeAction: c.active ? "t3-tabs.close-tab" : undefined, quiet: this.pressed !== null,
+        closeLabel: "Close tab", closeAction: c.active ? "t3-tabs.close-tab" : undefined, quiet: this.pressed !== null,
         close: () => run(`t3-tabs.close-tab:${c.id}`), menu: (cx) => openMenu(this, "tab", { id: c.id, space: space.id }, cx), enter: () => run("tab.select", { id: c.id }),
         dragMove: (e, cx) => {
           if (this.pressed === null || this.over === c.id) return;

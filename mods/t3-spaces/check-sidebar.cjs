@@ -1598,8 +1598,11 @@ async function checkInbox() {
   fire(find(measure.render(cx), "bar-measure"), "on_size_change", { width: 0 }, cx);
   measure.close();
   assert.equal(f.scopes.get("t3-tabs").shared("t3-tabs.compact"), false, "gone with its layout, it leaves no bar compact");
-  fire(find(root, "tab-b0-close"), "on_click", {}, cx);
+  // Working, the tab shown ends with its mark; hovered, with ×.
+  fire(find(root, "tab-b0"), "on_hover", true, cx);
+  fire(find(tabs.render(cx), "tab-b0-close"), "on_click", {}, cx);
   assert.deepEqual(f.calls.pop(), ["t3-tabs.close-tab:b0", {}], "the × goes through the tab bar's answer");
+  fire(find(tabs.render(cx), "tab-b0"), "on_hover", false, cx);
   const pane = f.load("t3-pane", { pane: "p0" });
   pane.hovered = true;
   const head = pane.render(cx);
@@ -2099,33 +2102,35 @@ async function checkInbox() {
     for (const [name, view] of Object.entries({ tabs: f.load("t3-tabs"), inbox, agents: f.load("t3-agents"), pane: f.load("t3-pane", { pane: "p0" }) })) {
       const nodes = walk(view.render(cx));
       assert.ok(nodes.some(n => n.source === "icons/pi.svg"), `${name}: the icon is there`);
-      // A label whose trigger is the icon alone; a tab's, with its name, is the tab's. A tab's × holds its icon at rest, but its
-      // label shows only once the hover has put × over the icon (shared/tab.js).
+      // A label whose trigger is the icon alone; a tab's, with its name, is the tab's.
       assert.ok(!nodes.some(n => String(n.key).startsWith("tip-") && !String(n.key).endsWith("-close") && strings(n.items[0]).length === 0 && walk(n).some(c => c.source === "icons/pi.svg")), `${name}: no label on a program's icon`);
     }
   }
   {
-    // A tab as T3's panel tab (shared/tab.js): 24px, 12px; × covers its icon while the tab is hovered, its status mark stays
-    // at the end. A tab drags as a space does, and leaving ends either.
+    // A tab as T3's panel tab (shared/tab.js): 24px, 12px; its icon leads, × takes the end slot while hovered. A tab drags as a
+    // space does, and leaving ends either.
     const f = fixture(256), tabs = f.load("t3-tabs"), spaces = f.load("t3-spaces");
     f.spaces()[0].active = f.spaces()[0].tabs[0].active = true;
     f.spaces()[0].tabs.push({ id: "other", index: 2, name: "other", named: true });
     const tab = find(tabs.render(cx), "tab-other").style;
     assert.deepEqual([tab.h, tab.text_size, tab.pl, tab.pr, tab.gap], [24, 12, 6, 8, 2]);
     const close = () => find(tabs.render(cx), "tab-other-close");
-    assert.deepEqual([close().style.h, close().style.w, close().style.accessibility_label], [16, 16, "Close other"], "every tab has it, not only the active one");
-    assert.equal(walk(close()).find(n => n.source)?.source, "mods/t3-tabs/icons/terminal.svg", "at rest it holds the tab's icon, a terminal's when it has no program");
+    assert.equal(close(), null, "another at rest: no ×");
+    assert.equal(walk(find(tabs.render(cx), "tab-other")).find(n => n.source)?.source, "mods/t3-tabs/icons/terminal.svg", "it leads with its icon, a terminal's when it has no program");
     fire(find(tabs.render(cx), "tab-other"), "on_hover", true, cx);
-    assert.deepEqual(walk(close()).filter(n => n.source).map(n => n.source), ["mods/t3-tabs/icons/x.svg"], "hovered, × over the icon");
+    assert.deepEqual([close().style.h, close().style.w, close().style.accessibility_label], [16, 16, "Close other"], "hovered, every tab has it, not only the active one");
+    assert.deepEqual(walk(find(tabs.render(cx), "tab-other")).filter(n => n.source).map(n => n.source), ["mods/t3-tabs/icons/terminal.svg", "mods/t3-tabs/icons/x.svg"], "hovered, the icon stays and × ends the tab");
     assert.equal(find(tabs.render(cx), "tab-other").style.text_color, f.theme().foreground);
     assert.equal(find(tabs.render(cx), "tab-other").items.at(-1).style.size, 16, "the end slot kept for the status mark, × or no ×");
     fire(find(tabs.render(cx), "tab-other"), "on_mouse_down:middle", {}, cx);
     assert.deepEqual(f.calls.pop(), ["t3-tabs.close-tab:other", {}], "a middle press goes through the tab bar's answer, as × does");
     assert.ok(walk(find(tabs.render(cx), "tab-other")).some(n => "truncate" in n.style && n.style.min_w === 0), "the name truncates in the tab itself");
     fire(find(tabs.render(cx), "tab-other"), "on_hover", false, cx);
-    assert.equal(walk(close()).find(n => n.source)?.source, "mods/t3-tabs/icons/terminal.svg", "the × goes with the pointer");
+    assert.equal(close(), null, "the × goes with the pointer");
+    fire(find(tabs.render(cx), "tab-other"), "on_hover", true, cx);
     fire(close(), "on_click", {}, cx);
     assert.deepEqual(f.calls.pop(), ["t3-tabs.close-tab:other", {}], "the × goes through the tab bar's answer");
+    fire(find(tabs.render(cx), "tab-other"), "on_hover", false, cx);
     fire(find(tabs.render(cx), "tab-b0"), "on_mouse_down:left", { click_count: 1, position: { x: 0, y: 0 } }, cx);
     assert.equal(find(tabs.render(cx), "tab-b0").style.opacity, undefined, "a press alone doesn't lift it");
     fire(find(tabs.render(cx), "tab-other"), "on_mouse_move", { position: { x: 40, y: 0 } }, cx);
@@ -2156,14 +2161,15 @@ async function checkInbox() {
     assert.equal(label(), undefined, "a press hides it");
     fire(find(tabs.render(cx), "tab-other"), "on_mouse_up:left", {}, cx);
     f.calls.pop();
-    hover(false);
-    // × has its own label, which waits long enough for a straight click and has a key only on the active tab.
+    // × has its own label, which waits long enough for a straight click and has a key only on the active tab. The pointer is
+    // still on the tab, as it is to reach its ×.
     fire(find(tabs.render(cx), "tip-over-tab-other-close"), "on_hover", true, cx);
     fire(find(tabs.render(cx), "tab-other-close"), "on_hover", true, cx);
     assert.equal(cx.timers.at(-1).ms, 500);
     pending();
     assert.deepEqual(strings(find(tabs.render(cx), "tip-tab-other-close").style.content), ["Close tab"], "no key: it closes the active tab only");
     fire(find(tabs.render(cx), "tab-other-close"), "on_hover", false, cx);
+    hover(false);
   }
   {
     // The keys copy alone consumes commands; the dialog it opens clears the card under the pointer in the strip.
@@ -2309,7 +2315,7 @@ async function checkInbox() {
       assert.equal(find(view.render(cx), id).style.tab_index, 0, `${id} is a stop`);
     assert.equal(find(f.load("t3-tabs", { part: "end" }).render(cx), "tab-new").style.tab_index, 0);
     // Tab's × and the pin come with the keyboard, as with the pointer.
-    assert.equal(find(tabs.render(cx), "tab-b0-close").style.tab_index, undefined);
+    assert.equal(find(tabs.render(cx), "tab-b0-close")?.style.tab_index, undefined);
     on(tabs, "tab-b0");
     const tab = find(tabs.render(cx), "tab-b0");
     assert.equal(find(tab, "tab-b0-close").style.tab_index, 0);
@@ -2539,14 +2545,14 @@ async function checkInbox() {
     assert.deepEqual([find(bar, "tab-strip").style.ml < 0, Boolean(find(bar, "strip-fade-start")), find(bar, "strip-fade-end")], [true, true, null], "scrolled to its end, the start fades");
     fire(bar, "on_scroll_wheel", { delta: { x: 1000, y: 0 } }, cx);
     fire(find(view.render(cx), "tab-scroll"), "on_size_change", { width: 300 }, cx);
-    // Its tabs hug their icon and name, as T3's panel tabs: no 96px floor, no slot kept for the ×, so the group sits flush
-    // against Actions and the gaps between them are even. Hovered, the icon turns to the ×, as T3's does.
+    // Its tabs hug their icon, name and end slot, as a Lists tab with no 96px floor, so the gaps between them are even.
+    // Hovered, × takes the end slot and the icon stays.
     fire(find(view.render(cx), "text-measure-tab-prog"), "on_size_change", { width: 30 }, cx);
     const progTab = () => find(view.render(cx), "tab-prog");
-    assert.equal(progTab().style.w, 30 + 32, "6 in, the 16px icon, 2, the name, 8");
-    assert.equal(progTab().items.length, 2, "the icon's slot and the name: no end slot kept");
+    assert.equal(progTab().style.w, 30 + 51, "the name and a Lists tab's chrome (TAB_CHROME), no floor");
+    assert.equal(progTab().items.length, 3, "the icon's slot, the name and the end slot");
     fire(progTab(), "on_hover", true, cx);
-    assert.ok(walk(find(progTab(), "tab-prog-close")).some(n => n.source === "mods/t3-tabs/icons/x.svg"), "hovered, the icon's slot is the ×");
+    assert.ok(find(progTab().items.at(-1), "tab-prog-close"), "hovered, × in the end slot");
     fire(progTab(), "on_hover", false, cx);
     fire(find(root, "peer-A"), "on_hover", true, cx);
     assert.equal(find(view.render(cx), "crumb-menu").style.opacity, 1, "hovering the title shows it");

@@ -46,7 +46,7 @@ Agents are 36px rows with a program icon, time in state (`<1m`, `5m`, `3h`, `2d`
 
 ### Tab bar
 
-In Lists, the bar shows every tab of the space: 24px tabs, radius 6, 12px text, the active one on `foreground` 7% (hovered 4%), each with an icon that `×` covers on hover (as the panel head's tabs, one shared tab), the name and an end state slot that stays; middle-click closes as `×` does; crowded tabs shrink, then scroll.
+In Lists, the bar shows every tab of the space: 24px tabs, radius 6, 12px text, the active one on `foreground` 7% (hovered 4%), each with an icon, the name and an end slot (as the panel head's tabs, one shared tab) that holds the state mark, `×` on hover, or `×` on the active tab with no mark; middle-click closes as `×` does; crowded tabs shrink, then scroll.
 
 In Inbox, the left side is a breadcrumb, space / parent / viewed agent (14px medium), the agent the sidebar lights. Compact tool tabs without state follow it: panes hidden by zoom, the agent family's other tabs, tabs with no agent; then New tab's `+`. The breadcrumb stays whole first, the tools scroll when short of room, and `+` always shows. Focus on a program keeps the agent in the breadcrumb, dimmed; clicking it returns.
 

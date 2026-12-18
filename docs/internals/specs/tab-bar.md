@@ -5,7 +5,7 @@ Geometry, constants and edge rules of the 40px tab row (`t3-tabs`, plus the `act
 ## Lists tabs
 
 - 24px, radius 6, 12px text; the active tab and a hovered one take the `chrome` on and hover fills (t3-tokens「按钮」).
-- `shared/tab.js`, shared with the panel head's tabs. All the space's tabs: a 16px leading slot with the 12px program or terminal icon, the name, a trailing 16px state slot (kept empty without a state, so the width doesn't follow it). Hover or keyboard focus turns the leading slot into the close button (12px `×`, radius 4, `tab` surface), over the icon as T3's; the state stays at the end. The `×` is a keyboard stop only while it shows.
+- `shared/tab.js`, shared with the panel head's tabs. All the space's tabs: a 16px leading slot with the 12px program or terminal icon, the name, a trailing 16px slot, always kept so the width doesn't follow state. Hover or keyboard focus puts the close button (12px `×`, radius 4, `tab` surface) there, in place of the state mark; at rest it holds the mark, or `×` on the active tab with no mark. Unlike T3, whose `×` covers the icon: a press meant to select a tab's left closed it. The `×` is a keyboard stop only while hovered or focused.
 - At least 96px for short names (t3-tokens「有意不同」).
 - Full names until crowded. Then the longest shrink first, the active tab to 240px and the others to 144px; then the strip scrolls.
 - On active-tab or room changes only, bring the active tab into view with the least movement. Wheel scrolling is left alone.
@@ -13,7 +13,7 @@ Geometry, constants and edge rules of the 40px tab row (`t3-tabs`, plus the `act
 ## Inbox bar
 
 - Left, a breadcrumb: space / relevant parent / viewed agent. 14px medium, 12 apart, dim slashes; the space `muted`, the viewed agent `foreground`. A sub-agent split with its parent follows it after another slash. Peers in the same tab get no switcher: their cards and panes reach them.
-- Then, 8 after it, tool tabs: the same tab (`shared/tab.js`), sized to content, no minimum width and no state slot. The `×` stays over the icon as the pointer moves between the icon and the name or rests anywhere on the tab.
+- Then, 8 after it, tool tabs: the same tab (`shared/tab.js`), sized to content with the same end slot, no minimum width and no state mark. The `×` stays as the pointer moves anywhere on the tab.
 - Tool order: non-agent panes hidden by zoom, the current family's other tabs, then tabs with no agent. 16px-high rules between non-empty groups. Tabs already in the breadcrumb (current, parent) aren't repeated.
 - Then `+` (`tab-new`, New tab, `t3-tabs.new`): `TAB_GAP` after the last tool, 8 after the breadcrumb when there are none, and 4 before whatever follows, so a full row keeps it 8 from Details. Lists' `+` stays at the row's end (`tabs-end`).
 
@@ -58,7 +58,7 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 
 ## Tab tooltips
 
-- Only a clipped name gets a label: `tip.js`'s tooltip, below the tab, with the whole name (t3-tokens P5). Whole names get none, and the state isn't said: `×` leaves the mark in view. Any press on the tab hides it; it stays down while a drag is held.
+- Only a clipped name gets a label: `tip.js`'s tooltip, below the tab, with the whole name (t3-tokens P5). Whole names get none, and the state isn't said: hovered, `×` has the mark's place, but the sidebar says it and the mark is back once the pointer leaves. Any press on the tab hides it; it stays down while a drag is held.
 - The close button's tooltip, `Close tab`, waits 500ms; only the active tab's shows the key.
 
 ## Zoom group
