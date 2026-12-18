@@ -601,7 +601,8 @@ export function navigation(beforeAsk = (_cx) => {}, core = { checking: () => che
     // A sub-agent counts as the agent at its top, whose family the bar holds.
     let top = viewed?.address;
     for (let up = viewed && above(top); up; up = above(top)) top = up.address;
-    return { space, every, all, tab, shownTab, heads, head, viewed, held: !current, parent: head ? above(head.address) : null, top };
+    // Held off the agent's own pane too (a mod's pane, a program it started), so the bar's title leads back to it.
+    return { space, every, all, tab, shownTab, heads, head, viewed, held: !current?.focused, parent: head ? above(head.address) : null, top };
   }
 
   // With the Inbox showing, cards lead to the agents, so the bar holds what's around the work in view: the agent, its

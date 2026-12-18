@@ -1021,6 +1021,15 @@ async function check() {
     assert.deepEqual(at("mine", "p-C"), who(["A", "C"], "C", { kin: [] }), "focusing the other moves which is in view, and the family is its own");
     assert.deepEqual(at("mine", "p-git"), who(["A", "C"], "C", { held: true, kin: [] }), "a program beside them holds the one last looked at");
     assert.deepEqual(at("prog", "p-prog"), who(["A", "C"], "C", { held: true, away: true, kin: [] }), "a tool's tab: the agent last looked at stays, away");
+    // A mod's pane beside them, or a program the agent started there, counts as the agent for its card; the bar still holds
+    // the agent, dimmed, so its title leads back to its own pane (and moves a zoom there).
+    {
+      f.panes().push({ pane: "p-draw", tab: "mine", mod: "excalidraw", title: "excalidraw" }, { pane: "p-less", terminal: "less", tab: "mine", title: "less" });
+      f.terminals().push({ address: "less", tab: "mine", parent: "C", state: "live" });
+      at("mine", "p-C");
+      assert.deepEqual([at("mine", "p-draw").held, at("mine", "p-less").held, at("mine", "p-C").held], [true, true, false], "held off the agent's own pane");
+      f.panes().splice(-2, 2); f.terminals().pop();
+    }
     assert.deepEqual(at("kid", "p-K"), who(["K"], "K", { tab: "kid", parent: "A", kin: [] }), "a sub-agent's own tab: its parent leads back");
 
     // A sub-agent split beside its parent isn't a peer: it shows under the one it belongs to.

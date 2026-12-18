@@ -31,7 +31,7 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 | An agent's pane | That agent: card lit, breadcrumb title |
 | A sub-agent without a pane (peek, blocked) | Its nearest listed ancestor |
 | An opted-in mod card's pane | That card; the bar treats it as a tool and the breadcrumb keeps the tab's last agent, unlit |
-| A pane mod that didn't opt in | The agent beside it |
+| A pane mod that didn't opt in, or a program the agent started | The agent beside it: card lit; the breadcrumb title dimmed, so a click goes back to the agent's pane |
 | A program in the same tab (held) | No card lit; the breadcrumb keeps the tab's last-viewed agent, dimmed |
 | A tab with no agent, entered from the strip, tab keys or a new tab (away) | No card lit; the breadcrumb keeps the space's last agent and family, dimmed |
 
