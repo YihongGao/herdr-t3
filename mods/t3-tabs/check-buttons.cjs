@@ -91,6 +91,27 @@ panelOpen = false;
   }
   env.window = wasWindow; env.sidebarParts = wasParts; panelOpen = false; part = { part: "window" };
 }
+// With the Inbox, + follows the title and its tools, not the row's end; the title gives way before + leaves the row.
+{
+  const was = { navigation: env.navigation, sidebarParts: env.sidebarParts, projectMark: env.projectMark };
+  let programs = [];
+  const ctx = { space: { id: "s", name: "proj", tabs: [] }, tab: "c2", parent: null, heads: ["t2"], head: "t2", sub: null, held: false, away: false, kin: [], get programs() { return programs; } };
+  Object.assign(env, { navigation: () => ({ atHome: false, frame: () => ({ tabs: [], context: ctx }) }), sidebarParts: () => ({ stack: { active: "inbox" } }), projectMark: () => element() });
+  part = {};
+  const view = load(__dirname), row = () => find(view.render(), "tab-area");
+  for (const [tools, lead, gap] of [[[], 0, 8], [[{ id: "c3", active: false, named: true, name: "zsh" }], 8, 4]]) {
+    programs = tools;
+    const area = row(), plus = find(area, "tab-new"), state = tools.length ? "with a tool" : "no tools";
+    assert.deepEqual(area.items.filter(Boolean).map(n => n.key), ["crumb", "tab-scroll", "tab-new"], `the title, its tools, then + (${state})`);
+    assert.equal(find(area, "crumb").style.flex_grow, undefined, `the title hugs its names, so its tools follow it (${state})`);
+    assert.deepEqual([find(area, "tab-scroll").style.ml ?? 0, plus.style.ml, plus.style.mr], [lead, gap, 4], `8 after the title, tabs' 4 before + (${state})`);
+    assert.equal(find(area, "crumb").style.max_w, 600 - lead - gap - 28 - 4, `the title leaves + its room (${state})`);
+  }
+  assert.equal(find(view.render(), "tab-new").style.flex_shrink, 0, "+ never gives way");
+  click(row(), "tab-new");
+  assert.deepEqual(calls.splice(0), [["t3-tabs.new", undefined]], "the same New tab as Lists' + and ⌘T");
+  Object.assign(env, was);
+}
 // The closed panel's toggle ends 12 from the window edge, where the open panel's head puts it (t3-chrome check-surfaces), on
 // rows as high, so the 28 buttons share a centre too.
 {

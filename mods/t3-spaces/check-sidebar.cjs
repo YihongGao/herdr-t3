@@ -2529,15 +2529,15 @@ async function checkInbox() {
     fire(find(root, "tab-scroll"), "on_size_change", { width: 300 }, cx);
     view.render(cx);
     assert.equal(view.room, 300, "its tabs share the width it got");
-    // Anchored at the right, beside Actions with 8 between: short of room the strip shows its end and is cut at the start, which
-    // fades out, as T3's scrollFade; scrolled back to its start, the end fades instead.
+    // After the breadcrumb, nearest first: short of room the strip shows its start and is cut at the end, which fades out, as
+    // T3's scrollFade; scrolled to its end, the start fades instead.
     fire(find(view.render(cx), "tab-scroll"), "on_size_change", { width: 100 }, cx);
     let bar = view.render(cx);
-    assert.deepEqual([find(bar, "tab-strip").style.ml < 0, Boolean(find(bar, "strip-fade-start")), find(bar, "strip-fade-end"), find(bar, "tab-scroll").style.mr], [true, true, null, 4], "its end shows, its start fades");
-    fire(bar, "on_scroll_wheel", { delta: { x: 1000, y: 0 } }, cx);
-    bar = view.render(cx);
-    assert.deepEqual([find(bar, "tab-strip").style.ml, find(bar, "strip-fade-start"), Boolean(find(bar, "strip-fade-end"))], [-0, null, true], "scrolled to its start, the end fades");
+    assert.deepEqual([find(bar, "tab-strip").style.ml, find(bar, "strip-fade-start"), Boolean(find(bar, "strip-fade-end"))], [-0, null, true], "its start shows, its end fades");
     fire(bar, "on_scroll_wheel", { delta: { x: -1000, y: 0 } }, cx);
+    bar = view.render(cx);
+    assert.deepEqual([find(bar, "tab-strip").style.ml < 0, Boolean(find(bar, "strip-fade-start")), find(bar, "strip-fade-end")], [true, true, null], "scrolled to its end, the start fades");
+    fire(bar, "on_scroll_wheel", { delta: { x: 1000, y: 0 } }, cx);
     fire(find(view.render(cx), "tab-scroll"), "on_size_change", { width: 300 }, cx);
     // Its tabs hug their icon and name, as T3's panel tabs: no 96px floor, no slot kept for the ×, so the group sits flush
     // against Actions and the gaps between them are even. Hovered, the icon turns to the ×, as T3's does.

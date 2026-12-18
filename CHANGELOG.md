@@ -2,6 +2,10 @@
 
 English · [中文](CHANGELOG.zh-CN.md)
 
+## 2026-12-18
+
+- With Inbox, the tab bar's shells and programs follow the agent's name instead of sitting at the window's right edge, and a `+` after them opens a new tab, as `⌘T` and Lists' `+` do. Short of room, the name stays whole, the tabs scroll from their start, and `+` stays in view.
+
 ## 2026-12-17
 
 - `scripts/update.sh` keeps the layout's `link_handlers`: a mod that opens the paths or links you `cmd`-click in a terminal still does after an update. Before, the update dropped it, and Herdr, which turns such a mod on only once, didn't bring it back. If an earlier update dropped yours, add it again to `link_handlers` in `~/.config/herdr-app/layouts/herdr-t3.json`.

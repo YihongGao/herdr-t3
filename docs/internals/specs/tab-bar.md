@@ -13,12 +13,13 @@ Geometry, constants and edge rules of the 40px tab row (`t3-tabs`, plus the `act
 ## Inbox bar
 
 - Left, a breadcrumb: space / relevant parent / viewed agent. 14px medium, 12 apart, dim slashes; the space `muted`, the viewed agent `foreground`. A sub-agent split with its parent follows it after another slash. Peers in the same tab get no switcher: their cards and panes reach them.
-- Right, tool tabs: the same tab (`shared/tab.js`), sized to content, no minimum width and no state slot. The `×` stays over the icon as the pointer moves between the icon and the name or rests anywhere on the tab.
+- Then, 8 after it, tool tabs: the same tab (`shared/tab.js`), sized to content, no minimum width and no state slot. The `×` stays over the icon as the pointer moves between the icon and the name or rests anywhere on the tab.
 - Tool order: non-agent panes hidden by zoom, the current family's other tabs, then tabs with no agent. 16px-high rules between non-empty groups. Tabs already in the breadcrumb (current, parent) aren't repeated.
+- Then `+` (`tab-new`, New tab, `t3-tabs.new`): `TAB_GAP` after the last tool, 8 after the breadcrumb when there are none, and 4 before whatever follows, so a full row keeps it 8 from Details. Lists' `+` stays at the row's end (`tabs-end`).
 
 ### Room
 
-- The breadcrumb takes its full width, up to the whole row. Right-aligned tools give way down to zero width, keeping their end visible, scrolled by wheel, clipped edges faded.
+- The breadcrumb takes its own width, never more, up to the row less `+` and its gaps: `+` never leaves the row. The tools give way down to zero width, keeping their start visible (the order puts the nearest first), scrolled by wheel, clipped edges faded.
 - Below 360px of breadcrumb room, the parent becomes `…`. Names truncate only when the breadcrumb itself exceeds the row.
 
 ### Who's in view
@@ -71,7 +72,7 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 
 Shaped as T3 `chat/PanelLayoutControls.tsx`: 28×28 ghost `sm` buttons, 16px `square-menu` and `panel-right`, 4 apart (t3-tokens P3, T3's `gap-1`).
 
-- Order: Lists' new-terminal `+` (`tabs-end`), Details (the `actions` block), then the closed panel's `panel-right` (`window-end`, the `window` part of `t3-tabs`). `+` sits before Details and never moves it; the panel toggle always holds the corner, except at Home, which has neither. Each side carries its 4: `tabs-end` ends with it while `+` shows, `window-end` starts with it while the toggle shows (`panel.js` `windowEndPx` counts it), so the toggle ends 12 from the window edge open or closed and `titlebar.js` `detailsAnchor` computes Details' right edge from `windowEndPx` and the inset, never from a measure a frame behind; only the open panel's width is measured. Windows/Linux window buttons come last, 8 apart from the group.
+- Order: Lists' new-terminal `+` (`tabs-end`; Inbox's follows its tools, [Inbox bar](#inbox-bar)), Details (the `actions` block), then the closed panel's `panel-right` (`window-end`, the `window` part of `t3-tabs`). `+` sits before Details and never moves it; the panel toggle always holds the corner, except at Home, which has neither. Each side carries its 4: `tabs-end` ends with it while `+` shows, `window-end` starts with it while the toggle shows (`panel.js` `windowEndPx` counts it), so the toggle ends 12 from the window edge open or closed and `titlebar.js` `detailsAnchor` computes Details' right edge from `windowEndPx` and the inset, never from a measure a frame behind; only the open panel's width is measured. Windows/Linux window buttons come last, 8 apart from the group.
 - The group's right edge comes from the layout's `tabs-end-inset` (12, owned by no mod), aligned with the pane header's last control (t3-tokens R1). On a Mac with the panel closed, the toggle is 12 from the window edge and Details 44; with the panel open, Details is 12 from the work column's edge, and the panel and window buttons move to the panel head, onto the same screen points: the panel head's padding puts its last button 12 from the window edge too (`check-buttons.cjs` and t3-chrome's `check-surfaces.cjs` hold both at 12).
 - The three blocks size themselves with `layout.resize`; leftovers under half a pixel after zoom aren't rounded up, or adjacent blocks gain a 1px gap.
 - That resize follows a frame's measure, so it lands a frame late. Whatever shows or hides the panel (`panel.js` `showPanel`) resizes `window-end` in the same go to what it will draw (`windowEndPx`), so the frame that shows the change already has Details where it ends up. `check-buttons.cjs` holds `windowEndPx` to the drawn width; `check-panel.cjs` checks every open and close sizes it.
