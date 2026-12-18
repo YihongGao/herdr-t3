@@ -57,7 +57,7 @@ for (const id of ["minimize", "maximize", "close-window"]) {
   const el = click(root, id);
   assert.equal(el.style.h, 28); assert.equal(el.style.w, 28); assert.equal(el.items[0].style.size, 16);
 }
-// Lists' + is the New tab its label's key is: the one command, so the breadcrumb reads the same after either (navigation.js `fresh`).
+// Lists' + is the New tab its label's key is: the one command, its folder checked first either way.
 assert.deepEqual(calls.splice(0), [["t3-tabs.new", undefined], ["panel"], ["window.minimize", undefined], ["window.maximize", undefined], ["window.close", undefined]]);
 panelOpen = true;
 assert.equal(find(tabs.render(), "close-window"), null, "platform buttons move to the panel head");

@@ -1046,8 +1046,7 @@ async function check() {
     assert.equal(at("mine", "p-A"), null);
   }
 
-  // Starting something new in the space (cmd-t) leaves the agent behind: tabs with no agent read as the space alone, gone to by
-  // the bar or not, until an agent is looked at again.
+  // Starting something new in the space (cmd-t, the bar's +) keeps the agent, dimmed, as a tool's tab does: its title leads back.
   {
     const command = "new";
     const f = fixture(), tabs = f.spaces()[0].tabs, view = f.navigation();
@@ -1060,11 +1059,9 @@ async function check() {
     show("mine", "t0");
     assert.equal(show("prog").head, "t0", "a tool's tab: still the agent's");
     await view.handle(command, f.cx);
-    assert.deepEqual([show("fresh").head, show("prog").head], [null, null], `${command}: the space alone, the tools' tabs too`);
-    show("mine", "t0");
-    assert.equal(show("prog").head, "t0", "looking at an agent again picks it back up");
+    assert.deepEqual([show("fresh").head, show("fresh").away, show("prog").head], ["t0", true, "t0"], `${command}: the agent kept, dimmed`);
 
-    // Started from elsewhere (New's pick at Home or in another space, a space's menu): the same, as the space is named.
+    // Started from elsewhere (New's pick at Home or in another space, a space's menu): the same, once there.
     const [here, other] = f.spaces(), go = (to) => { here.active = to === here; other.active = to === other; };
     go(other); f.agents()[0].focused = false; Object.assign(f.shown, { tab: "b1", agent: null });
     view.frame(); f.calls.length = 0;
@@ -1072,9 +1069,7 @@ async function check() {
     assert.deepEqual(plain(f.calls), [["tab.new", { space: "s0", folder: "/work/s0" }]], "new:<space>: a tab there");
     view.frame();
     go(here);
-    assert.deepEqual([show("fresh").head, show("prog").head], [null, null], "new:<space>: that space alone, once there");
-    show("mine", "t0");
-    assert.equal(show("prog").head, "t0");
+    assert.deepEqual([show("fresh").head, show("fresh").away], ["t0", true], "new:<space>: the agent kept, dimmed, once there");
   }
 
   {
@@ -1564,7 +1559,7 @@ async function check() {
 // while remote spaces and checking() never probe local disk.
 async function checkNewTabMissingFolder() {
   {
-    // Local active space (`new`) whose live cwd under home() no longer exists: warn with ~, no tab.new, and don't mark space fresh.
+    // Local active space (`new`) whose live cwd under home() no longer exists: warn with ~, no tab.new.
     const f = fixture(), probed = [];
     const tabs = f.spaces()[0].tabs;
     tabs.splice(0, Infinity, { id: "mine", name: "mine", named: true, active: true }, { id: "prog", name: "prog", named: true, active: false });
@@ -1590,7 +1585,6 @@ async function checkNewTabMissingFolder() {
       body: "~/vanished no longer exists on this computer.",
       level: "warning",
     }]);
-    assert.equal(show("prog").head, "t0", "failed new tab does not mark space as fresh");
   }
   {
     // Local named space (`new:s1`) whose creation folder outside home() is missing, plus home boundary check (`/home/test-other`).
@@ -1672,7 +1666,7 @@ async function checkNewTabMissingFolder() {
 }
 
 async function checkPruningAndLinearScans() {
-  // 1. Prune dead space/terminal entries (trail, fresh, released, waking).
+  // 1. Prune dead space/terminal entries (trail, released, waking).
   {
     const f = fixture(), view = f.navigation();
     const s1 = f.spaces()[1];
@@ -1692,26 +1686,6 @@ async function checkPruningAndLinearScans() {
     f.calls.length = 0;
     await view.handle("space:2", f.cx);
     assert.deepEqual(f.calls, [["space.select", { id: "s1" }]], "pruned trail does not select stale tab after space closes and returns");
-  }
-
-  {
-    // fresh: closing a space prunes its fresh entry so returning with the same id can use trail again.
-    const f = fixture(), view = f.navigation();
-    f.slots.lists = { id: "sidebar-lists", active: "inbox" };
-    const s1 = f.spaces()[1];
-    s1.tabs = [{ id: "b1_agent", active: false }, { id: "b1_shell", active: true }];
-    f.agents().push({ address: "t1", pane: "p1", space: "s1", space_name: "project 1", tab: "b1_agent", title: "A1", program: f.agents()[0].program, focused: false, status: "idle" });
-    f.terminals().push({ address: "t1", pane: "p1", space: "s1", tab: "b1_agent", state: "live", status: "idle" });
-    f.panes().push({ pane: "p1", tab: "b1_agent", terminal: "t1" });
-    await view.handle("new:s1", f.cx); // marks s1 fresh
-    f.spaces().splice(1, 1);
-    view.advance(); // prunes s1 from fresh
-    f.spaces().splice(1, 0, { id: "s1", name: "project 1", active: true, folder: "/work/p1", machine: null, tabs: [{ id: "b1_agent", active: true }, { id: "b1_shell", active: false }] });
-    f.spaces()[0].active = false;
-    view.advance(); // records b1_agent in trail.s1 (while focused() is still elsewhere, so looked is null)
-    f.spaces()[1].tabs[0].active = false;
-    f.spaces()[1].tabs[1].active = true;
-    assert.equal(view.frame().context.tab, "b1_agent", "pruned fresh no longer blocks falling back to trail");
   }
 
   {

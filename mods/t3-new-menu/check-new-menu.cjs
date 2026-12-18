@@ -67,7 +67,7 @@ spaces = [remote("r1"), local("a"), remote("r2", true), local("b")];
 let m = open();
 assert.deepEqual(keysOf(m), ["space:r2", "space:r1", "space:a", "space:b"]);
 press(m, "3", true);
-// A space names itself to t3-tabs, in view or not, so the Inbox bar reads the tab as something started there (`fresh`).
+// A space names itself to t3-tabs, in view or not, so t3-tabs checks its folder first.
 assert.deepEqual(take(), [["t3-tabs.new:a", null]]);
 press(open(), "1", true);
 assert.deepEqual(take(), [["t3-tabs.new:r2", null]]);

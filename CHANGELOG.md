@@ -6,6 +6,7 @@ English · [中文](CHANGELOG.zh-CN.md)
 
 - With Inbox, the tab bar's shells and programs follow the agent's name instead of sitting at the window's right edge, and a `+` after them opens a new tab, as `⌘T` and Lists' `+` do. Short of room, the name stays whole, the tabs scroll from their start, and `+` stays in view.
 - A tab's × is at its right end, in its own slot, and no longer covers the icon on the left, where a click meant to pick the tab could close it. Hovering a tab puts × in place of its status mark, and the tab you're on shows × when it has no mark. This holds in Lists, beside Inbox's title and in the space panel. Inbox's shell and program tabs are a little wider for it.
+- With Inbox, opening a new tab (`+`, `⌘T` or New tab) keeps the agent you were on in the tab bar, dimmed, as a shell's tab does: click its name to go back. Before, the bar showed only the space until you looked at an agent again.
 
 ## 2026-12-17
 
