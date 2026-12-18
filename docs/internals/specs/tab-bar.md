@@ -5,7 +5,7 @@ Geometry, constants and edge rules of the 40px tab row (`t3-tabs`, plus the `act
 ## Lists tabs
 
 - 24px, radius 6, 12px text; the active tab and a hovered one take the `chrome` on and hover fills (t3-tokens「按钮」).
-- `shared/tab.js`, shared with the panel head's tabs. All the space's tabs: a 16px leading slot with the 12px program or terminal icon, the name, a trailing 16px state slot (kept empty without a state, so the width doesn't follow it). Hover or keyboard focus turns the leading slot into the close button (12px `×`, radius 4, `tab` surface), over the icon as T3's; the state stays at the end. The `×` is a keyboard stop only while it shows.
+- `shared/tab.js`, shared with the panel head's tabs. All the space's tabs: a 16px leading slot with the 12px program or terminal icon, the name, a trailing 16px slot, always kept so the width doesn't follow state. Hover or keyboard focus puts the close button (12px `×`, radius 4, `tab` surface) there, in place of the state mark; at rest it holds the mark, or `×` on the active tab with no mark. Unlike T3, whose `×` covers the icon: a press meant to select a tab's left closed it. The `×` is a keyboard stop only while hovered or focused.
 - At least 96px for short names (t3-tokens「有意不同」).
 - Full names until crowded. Then the longest shrink first, the active tab to 240px and the others to 144px; then the strip scrolls.
 - On active-tab or room changes only, bring the active tab into view with the least movement. Wheel scrolling is left alone.
@@ -13,12 +13,13 @@ Geometry, constants and edge rules of the 40px tab row (`t3-tabs`, plus the `act
 ## Inbox bar
 
 - Left, a breadcrumb: space / relevant parent / viewed agent. 14px medium, 12 apart, dim slashes; the space `muted`, the viewed agent `foreground`. A sub-agent split with its parent follows it after another slash. Peers in the same tab get no switcher: their cards and panes reach them.
-- Right, tool tabs: the same tab (`shared/tab.js`), sized to content, no minimum width and no state slot. The `×` stays over the icon as the pointer moves between the icon and the name or rests anywhere on the tab.
+- Then, 8 after it, tool tabs: the same tab (`shared/tab.js`), sized to content with the same end slot, no minimum width and no state mark. The `×` stays as the pointer moves anywhere on the tab.
 - Tool order: non-agent panes hidden by zoom, the current family's other tabs, then tabs with no agent. 16px-high rules between non-empty groups. Tabs already in the breadcrumb (current, parent) aren't repeated.
+- Then `+` (`tab-new`, New tab, `t3-tabs.new`): `TAB_GAP` after the last tool, 8 after the breadcrumb when there are none, and 4 before whatever follows, so a full row keeps it 8 from Details. Lists' `+` stays at the row's end (`tabs-end`).
 
 ### Room
 
-- The breadcrumb takes its full width, up to the whole row. Right-aligned tools give way down to zero width, keeping their end visible, scrolled by wheel, clipped edges faded.
+- The breadcrumb takes its own width, never more, up to the row less `+` and its gaps: `+` never leaves the row. The tools give way down to zero width, keeping their start visible (the order puts the nearest first), scrolled by wheel, clipped edges faded.
 - Below 360px of breadcrumb room, the parent becomes `…`. Names truncate only when the breadcrumb itself exceeds the row.
 
 ### Who's in view
@@ -30,13 +31,12 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 | An agent's pane | That agent: card lit, breadcrumb title |
 | A sub-agent without a pane (peek, blocked) | Its nearest listed ancestor |
 | An opted-in mod card's pane | That card; the bar treats it as a tool and the breadcrumb keeps the tab's last agent, unlit |
-| A pane mod that didn't opt in | The agent beside it |
+| A pane mod that didn't opt in, or a program the agent started | The agent beside it: card lit; the breadcrumb title dimmed, so a click goes back to the agent's pane |
 | A program in the same tab (held) | No card lit; the breadcrumb keeps the tab's last-viewed agent, dimmed |
-| A tab with no agent, entered from the strip or tab keys (away) | No card lit; the breadcrumb keeps the space's last agent and family, dimmed |
-| A tab with no agent after a new tab was opened in the space (fresh) | Just the space, until another agent is viewed |
+| A tab with no agent, entered from the strip, tab keys or a new tab (away) | No card lit; the breadcrumb keeps the space's last agent and family, dimmed |
 
 - Two memories, in memory only: `trail` (space → last shown tab) and `lastIn` (tab → last-viewed agent). Each frame drops entries whose tab or agent is gone; a tab then falls back to its first agent. Restart loses both.
-- Only `t3-tabs.new` marks a space fresh, so every way the layout offers to start a new tab runs it, never `tab.new` itself: `cmd-t`, Lists' `+`, Home's button, and, as `t3-tabs.new:<space>`, New's pick and New tab in the space, tab and space switcher menus. At Home, or with no space open, it opens New instead.
+- A new tab is a tool's tab like any other: its agent stays, dimmed, so the title leads back. Every way the layout offers to start one runs `t3-tabs.new`, never `tab.new` itself, so a local folder that's gone warns first: `cmd-t`, Lists' `+`, Home's button, and, as `t3-tabs.new:<space>`, New's pick and New tab in the space, tab and space switcher menus. At Home, or with no space open, it opens New instead.
 - While a close's landing hasn't shown yet (`going`), the neighbour Herdr picked doesn't count as in view.
 - A held or away title returns to its agent on click and has no chevron. The current title opens the agent menu below, left-aligned, its chevron shown only on hover, focus, or while its menu is open; the space crumb brightens on hover, focus, or while open without a chevron (keeping `/` symmetrical and fixed) and opens the space menu below, left-aligned (`280` wide, `closedKey("t3-menu", "space")`).
 - Right-click on the space, title or parent opens that object's menu, dimmed or not.
@@ -57,7 +57,7 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 
 ## Tab tooltips
 
-- Only a clipped name gets a label: `tip.js`'s tooltip, below the tab, with the whole name (t3-tokens P5). Whole names get none, and the state isn't said: `×` leaves the mark in view. Any press on the tab hides it; it stays down while a drag is held.
+- Only a clipped name gets a label: `tip.js`'s tooltip, below the tab, with the whole name (t3-tokens P5). Whole names get none, and the state isn't said: hovered, `×` has the mark's place, but the sidebar says it and the mark is back once the pointer leaves. Any press on the tab hides it; it stays down while a drag is held.
 - The close button's tooltip, `Close tab`, waits 500ms; only the active tab's shows the key.
 
 ## Zoom group
@@ -71,7 +71,7 @@ The bar and the Inbox share one rule (`navigation.js` `inViewAgent`), recomputed
 
 Shaped as T3 `chat/PanelLayoutControls.tsx`: 28×28 ghost `sm` buttons, 16px `square-menu` and `panel-right`, 4 apart (t3-tokens P3, T3's `gap-1`).
 
-- Order: Lists' new-terminal `+` (`tabs-end`), Details (the `actions` block), then the closed panel's `panel-right` (`window-end`, the `window` part of `t3-tabs`). `+` sits before Details and never moves it; the panel toggle always holds the corner, except at Home, which has neither. Each side carries its 4: `tabs-end` ends with it while `+` shows, `window-end` starts with it while the toggle shows (`panel.js` `windowEndPx` counts it), so the toggle ends 12 from the window edge open or closed and `titlebar.js` `detailsAnchor` computes Details' right edge from `windowEndPx` and the inset, never from a measure a frame behind; only the open panel's width is measured. Windows/Linux window buttons come last, 8 apart from the group.
+- Order: Lists' new-terminal `+` (`tabs-end`; Inbox's follows its tools, [Inbox bar](#inbox-bar)), Details (the `actions` block), then the closed panel's `panel-right` (`window-end`, the `window` part of `t3-tabs`). `+` sits before Details and never moves it; the panel toggle always holds the corner, except at Home, which has neither. Each side carries its 4: `tabs-end` ends with it while `+` shows, `window-end` starts with it while the toggle shows (`panel.js` `windowEndPx` counts it), so the toggle ends 12 from the window edge open or closed and `titlebar.js` `detailsAnchor` computes Details' right edge from `windowEndPx` and the inset, never from a measure a frame behind; only the open panel's width is measured. Windows/Linux window buttons come last, 8 apart from the group.
 - The group's right edge comes from the layout's `tabs-end-inset` (12, owned by no mod), aligned with the pane header's last control (t3-tokens R1). On a Mac with the panel closed, the toggle is 12 from the window edge and Details 44; with the panel open, Details is 12 from the work column's edge, and the panel and window buttons move to the panel head, onto the same screen points: the panel head's padding puts its last button 12 from the window edge too (`check-buttons.cjs` and t3-chrome's `check-surfaces.cjs` hold both at 12).
 - The three blocks size themselves with `layout.resize`; leftovers under half a pixel after zoom aren't rounded up, or adjacent blocks gain a 1px gap.
 - That resize follows a frame's measure, so it lands a frame late. Whatever shows or hides the panel (`panel.js` `showPanel`) resizes `window-end` in the same go to what it will draw (`windowEndPx`), so the frame that shows the change already has Details where it ends up. `check-buttons.cjs` holds `windowEndPx` to the drawn width; `check-panel.cjs` checks every open and close sizes it.

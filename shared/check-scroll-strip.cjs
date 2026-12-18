@@ -15,8 +15,8 @@ stripPage(s, -1, 200); stripPage(s, -1, 200); stripPage(s, -1, 200); assert.equa
 // A swipe away isn't pulled back while the active tab and the room stay; an unmeasured row isn't moved yet.
 stripWheel(s, { delta: { x: -100, y: 0 } }); assert.equal(stripAt(s, { ...o, focus: 2, focusKey: 'c' }), 50, 'wheel in logical px');
 s = {}; assert.equal(stripAt(s, { ...o, focus: 3, focusKey: 'd', ready: false }), 0);
-// Held from its end: short of room its end shows, and stays shown as the room changes.
-s = {}; assert.equal(stripAt(s, { ...o, fromEnd: true }), s.over); assert.equal(stripAt(s, { ...o, room: 150, fromEnd: true }), s.over);
+// Short of room and nothing to reveal, its start shows.
+s = {}; assert.equal(stripAt(s, o), 0);
 // A cut end fades into the bar's own color in four steps, whichever way the theme writes it: one with its own alpha, or three
 // digits, plus two more would be a color the host refuses (10 or 5 digits), and the end would be cut hard.
 for (const [bg, steps] of [['#112233', ['#112233ff', '#112233bf', '#11223380', '#11223340']], ['#11223380', ['#11223380', '#11223360', '#11223340', '#11223320']],
@@ -25,4 +25,4 @@ for (const [bg, steps] of [['#112233', ['#112233ff', '#112233bf', '#11223380', '
   assert.deepEqual(start.items.map(n => n.style.bg), steps, `${bg}: solid at the cut, clear toward the row`);
   assert.deepEqual(end.items.map(n => n.style.bg), [...steps].reverse());
 }
-console.log('ok: a clipped row reveals its active tab, pages and wheels within its ends, holds from its end, and fades its cut ends in any theme color');
+console.log('ok: a clipped row reveals its active tab, pages and wheels within its ends, shows its start, and fades its cut ends in any theme color');

@@ -46,9 +46,9 @@ Agents 是 36px 行：程序图标、状态持续时间（`<1m`、`5m`、`3h`、
 
 ### 标签栏
 
-Lists 下标签栏显示当前 space 全部标签：高 24、圆角 6、字号 12，当前为 `foreground` 7%（悬停 4%）；每个标签有图标、名字和末尾状态槽；悬停时 `×` 盖住图标，状态槽不变（与面板头标签共用一种标签）；中键与 `×` 一样关闭。放不下先收窄，再滚动。
+Lists 下标签栏显示当前 space 全部标签：高 24、圆角 6、字号 12，当前为 `foreground` 7%（悬停 4%）；每个标签有图标、名字和末尾一格（与面板头标签共用一种标签）：平时放状态标记，悬停时换成 `×`，当前标签没有标记时也显示 `×`；中键与 `×` 一样关闭。放不下先收窄，再滚动。
 
-Inbox 下左边是面包屑：space／父级／当前查看的 agent（14px medium），就是侧栏点亮的那个 agent。右边是收紧的工具标签，不显示状态：被 zoom 藏住的 pane、当前查看的 agent 家族的其他标签、不含 agent 的标签。焦点移到程序上时，面包屑保留该 agent 并变暗，点它回去。
+Inbox 下左边是面包屑：space／父级／当前查看的 agent（14px medium），就是侧栏点亮的那个 agent。紧跟其后是收紧的工具标签，不显示状态：被 zoom 藏住的 pane、当前查看的 agent 家族的其他标签、不含 agent 的标签；最后是 New tab 的 `+`。空间不够时面包屑先保持完整，工具标签改为滚动，`+` 一直可见。焦点移到程序上时，面包屑保留该 agent 并变暗，点它回去。
 
 Herdr 原生 zoom 中的标签变为虚线分段组，每 pane 一段。标签后是一组间隔 4 的 28px 按钮：Lists 的新终端 `+`、Details（`square-menu`）、面板关时角上的 `panel-right`；Windows 和 Linux 的窗口按钮间隔 8 跟在最后。面板打开时，面板和窗口按钮移到面板头；开关在屏幕上的位置不变，开关面板的那一帧里 Details 已在最终位置。规格：[tab-bar](docs/internals/specs/tab-bar.md)。
 
@@ -285,7 +285,7 @@ mod 用 `spaces/panes/agents/terminals/focused/layout/settings/window/keys`、`r
 2. `layout.switch {"name":"herdr-t3"}` 成功，`herdr-app status` 无缺 mod 和重绘警告。在独立 demo 窗口（`scripts/demo/stage.sh up`、`scene <name>`、`do herdr-app shot <file>`、`down`）里，默认 256px 侧栏、窄窗、浅色、深色和 zoom 的整窗截图各区域无裁切，窗口按钮位置正确。
 3. Inbox：Settle、Un-settle、Undo、新工作、两种模式的 pin、拖动、划选和取消都符合前述行为。Settled 标题行只显示名称、数量和折叠箭头。Filter by space 跳过只有 shell 且无 Inbox 条目的 space，已选中的 space 在最后一个 Inbox 条目消失后仍留在筛选里。收起后的去处遵循偏好；后台动作不跳；Lists 的 Settle 键无作用；侧栏隐藏时顺序、不循环和 5s Undo 照旧。
 4. Snooze working 和置顶的 agent、权限询问、失败或查看时的新轮（Inbox 未启动时也一样）、前后台到期：Needs you、`Woke` 和 pin 都符合规则；Custom 输入无效时保持打开；取消不改任何东西。
-5. 面包屑的 current、held、away、fresh 状态，子 agent 和 zoom 与点亮的卡片、焦点一致。关闭前后台标签、最后 pane 和分屏 pane 按描述落点，保留未读邻居，停止程序前先问；弹层上的关闭键不关下面的标签。
+5. 面包屑的 current、held、away 状态，子 agent 和 zoom 与点亮的卡片、焦点一致。关闭前后台标签、最后 pane 和分屏 pane 按描述落点，保留未读邻居，停止程序前先问；弹层上的关闭键不关下面的标签。
 6. 在 Home 的 shell 里起 agent，留下带该 agent 的普通 space，下次 Home 干净，space 编号稳定。Go to 优先显示上一个窗格和名字命中的结果，显示远程信息，支持键盘且终端保有 Tab 键。在 New 选已打开的 space，在其当前位置新建标签。关闭 space 的最后一个终端，在已打开的 space 下方找到它的 Project，并在原机器和目录重新打开。打开后只在已打开的 space 里出现一次。worktree 折叠保持分组和编号。
 7. Actions 增、改、删，在各位置和目录运行：必填项、确认、上次选择、shell 保留。
 8. space 面板与 Files：每条打开、替换、去重、关闭、批量、隐藏、放大和驱逐规则；本机与远程；菜单与剪贴板；禁用、缺失、长名和大量文件；面板与终端快捷键。详情：Actions 空与满、locked 机器行、选择与执行、键盘走查、分层 Escape、来源失效、冷暖打开耗时。

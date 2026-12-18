@@ -2,6 +2,13 @@
 
 [English](CHANGELOG.md) · 中文
 
+## 2026-12-18
+
+- Inbox 下，标签栏里的 shell 和程序标签紧跟在 agent 名字后面，不再挤在窗口右边；它们后面多了一个 `+`，新建标签，和 `⌘T`、Lists 的 `+` 一样。空间不够时名字保持完整，标签从开头起滚动，`+` 一直看得到。
+- 标签的 × 移到右端自己的一格，不再盖住左边的图标，点标签左边想切过去时不会误关。悬停时 × 取代状态标记，当前标签没有标记时也显示 ×。Lists、Inbox 标题后的标签和 space 面板都一样；Inbox 的 shell 和程序标签因此宽了一点。
+- Inbox 下新开标签（`+`、`⌘T` 或 New tab）后，标签栏仍保留刚才的 agent 并变暗，和切到 shell 标签时一样，点它的名字就回去。之前只剩 space，要再看某个 agent 才会回来。
+- Inbox 下焦点在 agent 旁边的绘图、文件或其他 pane 时，标签栏里 agent 的名字变暗，点它回到 agent 自己的 pane，zoom 中也会切过去。之前名字维持亮着，点了没反应。
+
 ## 2026-12-17
 
 - `scripts/update.sh` 会保留布局里的 `link_handlers`：负责打开终端里 `cmd` 点击的路径或链接的 mod，更新后照常工作。之前更新会把它去掉，而 Herdr 只会自动启用这类 mod 一次，不会再加回来。如果之前的更新已经去掉了它，请在 `~/.config/herdr-app/layouts/herdr-t3.json` 的 `link_handlers` 里重新加上。

@@ -24,8 +24,7 @@ async function folderExists(folder) {
 export function navigation(beforeAsk = (_cx) => {}, core = { checking: () => checking(), spaces, panes, agents, terminals, machines: () => machines(), run, openOverlay, closeOverlay, focused, hc, notify, layout, shared, setShared, home: () => home(), window: () => window(), namer, programOf, focusAgent, focusPane, writeLabel, folderExists }) {
   const { checking, spaces, panes, agents, terminals, machines, run, openOverlay, closeOverlay, focused, hc, notify, layout, shared, setShared, home, window, namer, programOf, focusAgent, focusPane, writeLabel, folderExists: checkFolder = folderExists } = core;
   // lastIn: each tab's agent last in view, which the Inbox's bar holds while a program there has the focus.
-  // fresh: spaces where the person started something new (a New tab, New's pick, cmd-t) since last looking at an agent there.
-  const trail = {}, lastIn = {}, fresh = new Set(), owed = new Map(), waking = new Map();
+  const trail = {}, lastIn = {}, owed = new Map(), waking = new Map();
   let states = new Map();
   // Spaces that were Home until an agent started there: their rename may not have shown yet.
   const released = new Set();
@@ -450,7 +449,6 @@ export function navigation(beforeAsk = (_cx) => {}, core = { checking: () => che
         else delete trail[sid];
       }
     }
-    for (const sid of fresh) if (!liveSpaces.has(sid)) fresh.delete(sid);
     for (const sid of released) if (!liveSpaces.has(sid)) released.delete(sid);
     const was = inView;
     // Herdr's pick shows until Home does, and that isn't somewhere the person went.
@@ -489,7 +487,7 @@ export function navigation(beforeAsk = (_cx) => {}, core = { checking: () => che
     if (space && tab && !isHome && !going) trail[space.id] = [tab.id, ...(trail[space.id] ?? []).filter(id => id !== tab.id && alive(id))];
     inView = tab && !isHome && !going ? { tab: tab.id, space: space.id, agent: every.some(a => a.tab === tab.id) } : null;
     const looked = !going && byAgent.get(viewing);
-    if (looked && !isHome) { lastIn[looked.tab] = looked.address; fresh.delete(looked.space); }
+    if (looked && !isHome) lastIn[looked.tab] = looked.address;
     for (const id of Object.keys(lastIn)) if (!alive(id)) delete lastIn[id];
     return { spaces: all, panes: ps, space, every, all: terms, looked, home: isHome };
   }
@@ -575,8 +573,8 @@ export function navigation(beforeAsk = (_cx) => {}, core = { checking: () => che
   }
 
   // Who the Inbox's bar is about: the agent in view, the card the Inbox lights. With none (a program has the focus), the one last
-  // looked at in the tab holding the work: the shown tab, else, in a tool's tab, the one last shown here with an agent. After
-  // something new was started (fresh), a tab with no agent holds none. A tab's heads are its agents whose parent isn't in it.
+  // looked at in the tab holding the work: the shown tab, else, in a tool's tab or a new one, the one last shown here with an
+  // agent. A tab's heads are its agents whose parent isn't in it.
   function work({ space, every, all, looked, home }) {
     if (!space || home) return null;
     const byAddress = new Map(all.map(k => [k.address, k]));
@@ -595,7 +593,7 @@ export function navigation(beforeAsk = (_cx) => {}, core = { checking: () => che
     const shownTab = going?.tab ?? space.tabs.find(c => c.active)?.id;
     // Until a close's target shows, the focus is on Herdr's pick, not on anyone the person went to.
     const current = looked && space.tabs.some(c => c.id === looked.tab) ? looked : null;
-    const tab = current?.tab ?? (fresh.has(space.id) ? [shownTab] : [shownTab, ...(trail[space.id] ?? [])]).find(id => every.some(a => a.tab === id));
+    const tab = current?.tab ?? [shownTab, ...(trail[space.id] ?? [])].find(id => every.some(a => a.tab === id));
     const here = every.filter(a => a.tab === tab), heads = here.filter(a => above(a.address)?.tab !== tab);
     const viewed = current ?? here.find(a => a.address === lastIn[tab]) ?? heads[0];
     let head = viewed;
@@ -603,7 +601,8 @@ export function navigation(beforeAsk = (_cx) => {}, core = { checking: () => che
     // A sub-agent counts as the agent at its top, whose family the bar holds.
     let top = viewed?.address;
     for (let up = viewed && above(top); up; up = above(top)) top = up.address;
-    return { space, every, all, tab, shownTab, heads, head, viewed, held: !current, parent: head ? above(head.address) : null, top };
+    // Held off the agent's own pane too (a mod's pane, a program it started), so the bar's title leads back to it.
+    return { space, every, all, tab, shownTab, heads, head, viewed, held: !current?.focused, parent: head ? above(head.address) : null, top };
   }
 
   // With the Inbox showing, cards lead to the agents, so the bar holds what's around the work in view: the agent, its
@@ -720,7 +719,6 @@ export function navigation(beforeAsk = (_cx) => {}, core = { checking: () => che
           }
           const live = spaces().find(s => s.id === space.id);
           if (!live) return;
-          fresh.add(live.id);
           newTab(live);
         }
       }

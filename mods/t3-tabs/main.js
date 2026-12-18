@@ -35,10 +35,8 @@ const TAB_GAP = 4;
 // A tab's name gives way to T3's 144px at most, the active one's to 240px; past that the strip scrolls.
 // Unlike T3's, a tab has a floor, so a short name (`Pi`) stays big enough to aim at.
 const TAB_FLOOR = 144, TAB_ACTIVE = 240, TAB_MIN = 96;
-// A tab around its name: padding, the icon's slot (× covers it hovered, tab.js), the gaps and the end slot its status mark keeps.
+// A tab around its name: padding, the icon's slot, the gaps and the end slot × and the status mark share (tab.js).
 const TAB_CHROME = 51;
-// With the Inbox, the tools at the right hug their icon and name: they have no status mark, so no end slot.
-const SNUG_CHROME = 32;
 // A zoomed tab's pane segment around its name: a tab's padding, icon slot and gap, with no ×. The rule between the Inbox's groups.
 const SEG_CHROME = 32, RULE_W = 9;
 // With the Inbox showing, the breadcrumb shows whole while it can: the strip beside it gives way first, down to
@@ -256,13 +254,12 @@ export default class Tabs extends View {
     return new Map(shown.map(c => [c.id, c === active ? held : Math.min(want(c), Math.max(cap, TAB_FLOOR))]));
   }
 
-  // Where the tab strip sits (scroll-strip.js): the tab the keyboard's on, else the active one, in view. The Inbox's strip
-  // stands at the right, beside Actions, so it holds its place from its end.
-  stripAt(shown, widths, fromEnd = false) {
+  // Where the tab strip sits (scroll-strip.js): the tab the keyboard's on, else the active one, in view.
+  stripAt(shown, widths) {
     const walked = shown.findIndex(c => within(this, [`tab-${c.id}`, `tab-${c.id}-close`])), i = walked >= 0 ? walked : shown.findIndex(c => c.active);
     // A rule or a zoomed tab's panes has no name of its own to wait for.
     return stripAt(this.tabStrip, { widths: shown.map(c => widths.get(c.id)), gap: TAB_GAP, room: this.room ?? 0, focus: i, focusKey: shown[i]?.id ?? "",
-      ready: shown.every(c => c.rule || c.group || this.nameW[`tab-${c.id}`]), fromEnd });
+      ready: shown.every(c => c.rule || c.group || this.nameW[`tab-${c.id}`]) });
   }
 
   // With the sidebar hidden the row holds only its toggle, where the brand bar has it, as T3's collapsed sidebar leaves its trigger.
@@ -388,7 +385,7 @@ export default class Tabs extends View {
       .child(button("maximize", w.platform === "windows" ? `mods/t3-tabs/icons/${w.maximized ? "win-restore" : "win-max"}.svg` : undefined, w.maximized ? "Restore" : "Maximize", () => run("window.maximize"), undefined, w.platform === "windows" ? undefined : "□"))
       .child(button("close-window", w.platform === "windows" ? "mods/t3-tabs/icons/win-close.svg" : "mods/t3-tabs/icons/x.svg", "Close window", () => run("window.close")));
     if (part === "end") {
-      // With the Inbox, the breadcrumb's space is the way to a new tab.
+      // With the Inbox, + follows the breadcrumb's tools: the strip draws it.
       const newTabShown = !this.navigation.atHome && !inboxShown();
       return focusRoot(this, h_flex().size_full().items_center().justify_end().bg(t.chrome)
         .child(h_flex().id("tabs-end").flex_none().items_center().when(newTabShown, el => el.pr(GROUP_GAP)).on_size_change((size) => this.fit(size))
@@ -447,11 +444,11 @@ export default class Tabs extends View {
     const segWant = (p, on) => Math.min(on ? TAB_ACTIVE : TAB_FLOOR, this.nameW[`seg-${p.pane}`] ? Math.ceil(this.nameW[`seg-${p.pane}`]) + SEG_CHROME : TAB_FLOOR);
     const want = (e) => e.rule ? RULE_W
       : e.group ? e.group.panes.reduce((sum, p) => sum + segWant(p, p === e.group.z), 2 + (e.group.status ? 16 : 0))
-      : this.nameW[`tab-${e.id}`] ? (ctx ? Math.ceil(this.nameW[`tab-${e.id}`]) + SNUG_CHROME : Math.max(TAB_MIN, Math.ceil(this.nameW[`tab-${e.id}`]) + TAB_CHROME)) : TAB_FLOOR;
+      : this.nameW[`tab-${e.id}`] ? Math.max(ctx ? 0 : TAB_MIN, Math.ceil(this.nameW[`tab-${e.id}`]) + TAB_CHROME) : TAB_FLOOR;
     // With the Inbox the strip asks for what its tabs want and gets what the breadcrumb leaves (measured: stripW); in Lists, the row.
     const area = this.area ?? 0, stripWant = Math.max(0, entries.reduce((sum, e) => sum + want(e) + TAB_GAP, -TAB_GAP));
     this.room = ctx ? this.stripW ?? Math.min(stripWant, area) : area;
-    const widths = this.tabWidths(entries, want), at = this.stripAt(entries, widths, Boolean(ctx));
+    const widths = this.tabWidths(entries, want), at = this.stripAt(entries, widths);
     // With the Inbox showing, agents' tabs hold their place at the front: only the rest drag, among themselves.
     const loose = (c) => !inbox || !every.some(a => a.tab === c.id);
     // A press holds a tab's id: an agent starting or a tab closing can change the bar under it.
@@ -464,9 +461,8 @@ export default class Tabs extends View {
       const status = inbox ? null : statusOf(c);
       const glyph = programIcon(program, 12, t.muted) ?? svg("mods/t3-tabs/icons/terminal.svg").size(12).text_color(t.muted);
       // Shared with the panel's tabs (tab.js); the drag, double-click rename and the click that selects are the bar's own.
-      // A Lists tab keeps its end slot for its status, so its width doesn't move with it; the Inbox's tools have none.
       return tab(this, t, `tab-${c.id}`, { mod: "mods/t3-tabs", label: name, icon: glyph, active: c.active, width: widths.get(c.id), mark: status && statusMark("mods/t3-tabs", t, status, 14),
-        slot: !ctx, closeLabel: "Close tab", closeAction: c.active ? "t3-tabs.close-tab" : undefined, quiet: this.pressed !== null,
+        closeLabel: "Close tab", closeAction: c.active ? "t3-tabs.close-tab" : undefined, quiet: this.pressed !== null,
         close: () => run(`t3-tabs.close-tab:${c.id}`), menu: (cx) => openMenu(this, "tab", { id: c.id, space: space.id }, cx), enter: () => run("tab.select", { id: c.id }),
         dragMove: (e, cx) => {
           if (this.pressed === null || this.over === c.id) return;
@@ -504,6 +500,8 @@ export default class Tabs extends View {
     const lightsPadding = sidebar?.hidden ? toggleLeft(w, root, settings().zoom)
       : lights ? Math.max(8, (root.traffic_lights[0] + 64) / settings().zoom - (sidebar?.size?.px ?? 0)) : 8;
     const notice = sidebar?.hidden && this.undoNotice(t);
+    // With the Inbox, the title, 8, its tools, then + (Lists' is at the row's end, tabs-end): the title leaves it its room.
+    const lead = ctx && entries.length ? 8 : 0, plusGap = entries.length ? TAB_GAP : 8, plusPx = ctx ? plusGap + 28 + 4 : 0;
     return focusRoot(this, h_flex().size_full().min_w(0).pl(lightsPadding).pr(4).gap(4).items_center().bg(t.chrome)
       .when(this.over !== null, el => el.track_focus(this.dragKeys).on_key_down((e, cx) => {
         if (e.keystroke !== "escape" || this.over === null) return;
@@ -526,12 +524,11 @@ export default class Tabs extends View {
       .when(Boolean(sidebar?.hidden), el => el.child(this.sidebarToggle(t, stopPress)))
       .when(Boolean(notice), el => el.child(notice))
       // The tabs' row, measured whole: with the Inbox the breadcrumb and the strip share it.
-      .child(h_flex().id("tab-area").flex_1().min_w(0).h_full().items_center().gap(8)
+      .child(h_flex().id("tab-area").flex_1().min_w(0).h_full().items_center()
         .on_size_change((size, cx) => { this.area = size.width / settings().zoom; cx.notify(); })
-        .when(Boolean(ctx), el => el.child(this.crumb(t, ctx, { every, ps, name: tabName, narrow: area - this.room - 8 < NARROW, stopPress })))
+        .when(Boolean(ctx), el => el.child(this.crumb(t, ctx, { every, ps, name: tabName, narrow: area - this.room - lead - plusPx < NARROW, room: area - lead - plusPx, stopPress })))
         .child(h_flex().id("tab-scroll").relative().h_full().items_center().overflow_hidden()
-          // 8 from Actions, as from the breadcrumb: the bar's 4 and these 4.
-          .when(Boolean(ctx), el => el.w(stripWant).flex_shrink(1).min_w(0).mr(4)
+          .when(Boolean(ctx), el => el.w(stripWant).flex_shrink(1).min_w(0).ml(lead)
             .on_size_change((size, cx) => { this.stripW = size.width / settings().zoom; cx.notify(); }))
           .when(!ctx, el => el.flex_1().min_w(0))
           .child(h_flex().id("tab-strip").flex_none().h_full().items_center().gap(TAB_GAP).ml(-at)
@@ -540,12 +537,15 @@ export default class Tabs extends View {
               : item(e.c, strip.indexOf(e.c)))))
           // A cut end fades out, in both modes: one way for the strip to run out of room, and a tab cut short reads as cut, not as
           // a narrow tab. 16px of the bar's own color in steps, there being no gradient fill for an element.
-          .children(stripFades(t.chrome, this.tabStrip)))));
+          .children(stripFades(t.chrome, this.tabStrip)))
+        // 8 from Actions when the row is full, as the strip had: the bar's 4 and these 4.
+        .when(Boolean(ctx), el => el.child(button("tab-new", "mods/t3-tabs/icons/plus.svg", "New tab", () => run("t3-tabs.new"), "t3-tabs.new")
+          .flex_shrink(0).ml(plusGap).mr(4)))));
   }
 
   // With the Inbox showing, who's in view, as T3's thread header: the space, a sub-agent's parent, then the agent in view
   // (docs/internals/specs/tab-bar.md). Held or away, the title dims and leads back.
-  crumb(t, ctx, { every, ps, name, narrow, stopPress }) {
+  crumb(t, ctx, { every, ps, name, narrow, room, stopPress }) {
     const space = ctx.space, dim = ctx.held || ctx.away, agentOf = (address) => every.find(a => a.address === address);
     const nameOf = (address) => { const a = agentOf(address); return a ? name(a) : address; };
     // The title's menu is the agent's (t3-menu's "agent"), hung under the title as T3's thread actions; a click while it's open closes
@@ -599,7 +599,7 @@ export default class Tabs extends View {
       .when(!dim, e => e.child(chevron(`peer-${ctx.sub}`))), dim ? () => focusAgent(ctx.sub) : null, { agent: ctx.sub });
     const spaceLit = this.hot === "crumb-space" || within(this, ["crumb-space"]) || menuOn("crumb-space");
     // Its own width and no less, as flex weighting alone lets the strip win; capped at the row, where its names shorten.
-    return h_flex().id("crumb").flex_grow(1).flex_shrink(0).min_w(0).when(this.area > 0, el => el.max_w(this.area)).h_full().gap(12).items_center().text_size(14).font_medium()
+    return h_flex().id("crumb").flex_shrink(0).min_w(0).when(room > 0, el => el.max_w(room)).h_full().gap(12).items_center().text_size(14).font_medium()
       .child(named("crumb-space", space.name, h_flex().h(24).gap(6).rounded(6).items_center().min_w(0).flex_shrink(1)
         .text_color(spaceLit ? t.foreground : t.muted)
         .child(projectMark("mods/t3-tabs", space, 14, t, ps))

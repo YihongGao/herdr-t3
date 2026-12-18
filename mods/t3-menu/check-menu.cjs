@@ -98,7 +98,7 @@ assert.deepEqual(choose({ tab: "tab", target: { id: "b1", space: "s1" } }, "Rena
 }
 assert.deepEqual(choose({ tab: "pane", target: { pane: "p1", terminal: "t1" } }, "Rename pane"), [["pane.rename", { pane: "p1" }]]);
 assert.ok(!block.includes("Rename pane"), "nor rename one outside a tab");
-// New tab names its space to t3-tabs, in view or not, so the Inbox bar reads the tab as something started there (`fresh`).
+// New tab names its space to t3-tabs, in view or not, so t3-tabs checks its folder first.
 for (const active of [true, false]) {
   spaceList[0].active = active;
   assert.deepEqual(choose({ tab: "tab", target: { id: "b1", space: "s1" } }, "New tab"), [["t3-tabs.new:s1"]], `a tab's, its space ${active ? "in view" : "elsewhere"}`);

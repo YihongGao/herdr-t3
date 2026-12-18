@@ -57,7 +57,7 @@ for (const id of ["minimize", "maximize", "close-window"]) {
   const el = click(root, id);
   assert.equal(el.style.h, 28); assert.equal(el.style.w, 28); assert.equal(el.items[0].style.size, 16);
 }
-// Lists' + is the New tab its label's key is: the one command, so the breadcrumb reads the same after either (navigation.js `fresh`).
+// Lists' + is the New tab its label's key is: the one command, its folder checked first either way.
 assert.deepEqual(calls.splice(0), [["t3-tabs.new", undefined], ["panel"], ["window.minimize", undefined], ["window.maximize", undefined], ["window.close", undefined]]);
 panelOpen = true;
 assert.equal(find(tabs.render(), "close-window"), null, "platform buttons move to the panel head");
@@ -90,6 +90,27 @@ panelOpen = false;
     assert.deepEqual(before, mode === "lists" ? ["tab-new"] : [], `Lists' + comes before Details (${state})`);
   }
   env.window = wasWindow; env.sidebarParts = wasParts; panelOpen = false; part = { part: "window" };
+}
+// With the Inbox, + follows the title and its tools, not the row's end; the title gives way before + leaves the row.
+{
+  const was = { navigation: env.navigation, sidebarParts: env.sidebarParts, projectMark: env.projectMark };
+  let programs = [];
+  const ctx = { space: { id: "s", name: "proj", tabs: [] }, tab: "c2", parent: null, heads: ["t2"], head: "t2", sub: null, held: false, away: false, kin: [], get programs() { return programs; } };
+  Object.assign(env, { navigation: () => ({ atHome: false, frame: () => ({ tabs: [], context: ctx }) }), sidebarParts: () => ({ stack: { active: "inbox" } }), projectMark: () => element() });
+  part = {};
+  const view = load(__dirname), row = () => find(view.render(), "tab-area");
+  for (const [tools, lead, gap] of [[[], 0, 8], [[{ id: "c3", active: false, named: true, name: "zsh" }], 8, 4]]) {
+    programs = tools;
+    const area = row(), plus = find(area, "tab-new"), state = tools.length ? "with a tool" : "no tools";
+    assert.deepEqual(area.items.filter(Boolean).map(n => n.key), ["crumb", "tab-scroll", "tab-new"], `the title, its tools, then + (${state})`);
+    assert.equal(find(area, "crumb").style.flex_grow, undefined, `the title hugs its names, so its tools follow it (${state})`);
+    assert.deepEqual([find(area, "tab-scroll").style.ml ?? 0, plus.style.ml, plus.style.mr], [lead, gap, 4], `8 after the title, tabs' 4 before + (${state})`);
+    assert.equal(find(area, "crumb").style.max_w, 600 - lead - gap - 28 - 4, `the title leaves + its room (${state})`);
+  }
+  assert.equal(find(view.render(), "tab-new").style.flex_shrink, 0, "+ never gives way");
+  click(row(), "tab-new");
+  assert.deepEqual(calls.splice(0), [["t3-tabs.new", undefined]], "the same New tab as Lists' + and ⌘T");
+  Object.assign(env, was);
 }
 // The closed panel's toggle ends 12 from the window edge, where the open panel's head puts it (t3-chrome check-surfaces), on
 // rows as high, so the 28 buttons share a centre too.
@@ -141,7 +162,8 @@ assert.equal(close.style.h, 16); assert.equal(close.items.length, 1); assert.equ
 assert.equal(close.hoverStyle.bg, t.raised, "as T3's tab close, bg-muted"); assert.equal(calls.pop()[0], "t3-tabs.close-tab:b");
 assert.equal(find(root, "tab-b").style.bg, "#ffffff12", "the tab shown: the text color at 7%, as the panel's tabs");
 tabs.overTab = null;
-assert.notEqual(find(tabs.render(), "tab-b-close").items[0]?.src, "mods/t3-tabs/icons/x.svg", "× shows only while the tab is hovered");
+tab.active = false;
+assert.equal(find(tabs.render(), "tab-b-close"), null, "× shows only while the tab is hovered");
 // Move from the name to the icon, rest through the hover watch, then leave without a host leave event.
 {
   const bounds = { x: 400, y: 8, width: 150, height: 24 };
@@ -150,7 +172,7 @@ assert.notEqual(find(tabs.render(), "tab-b-close").items[0]?.src, "mods/t3-tabs/
   env.window.viewport_size = () => ({ width: 1000, height: 700 });
   const eventCx = { ...cx, timer: { every(_ms, tick) { watch = tick; return { cancel() {} }; } } };
   const row = () => find(tabs.render(), "tab-b");
-  const glyph = () => find(tabs.render(), "tab-b-close").items[0].src;
+  const glyph = () => find(tabs.render(), "tab-b-close") ? "mods/t3-tabs/icons/x.svg" : null;
   row().handlers.on_hover(true, eventCx);
   row().handlers.on_mouse_move({ bounds, position }, eventCx);
   position = { x: 413, y: 20 };
@@ -165,7 +187,8 @@ assert.notEqual(find(tabs.render(), "tab-b-close").items[0]?.src, "mods/t3-tabs/
   assert.equal(glyph(), "mods/t3-tabs/icons/x.svg", "stopping near the window edge still inside the tab keeps ×");
   position = { x: 413, y: 40 };
   watch(eventCx);
-  assert.notEqual(glyph(), "mods/t3-tabs/icons/x.svg", "leaving restores the glyph even if the host missed leave");
+  assert.notEqual(glyph(), "mods/t3-tabs/icons/x.svg", "leaving hides × even if the host missed leave");
+  tab.active = true;
 }
 // A middle press closes the tab through the same close-tab path as ×, so a running agent still asks first.
 root = tabs.render();

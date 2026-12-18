@@ -8,18 +8,13 @@ import { alpha } from "./color.js";
 /**
  * Where the row sits: the `focus` tab in view with the least move, as T3's scrollIntoView({ inline: "nearest" }), only when
  * `focusKey` or the room changes (a swipe away isn't pulled back) and once `ready` (every width measured). Wider than the
- * room, its start shows. `fromEnd`: the row holds its place from its end, so short of room its end shows.
- * @param {{ at?: number, over?: number, revealed?: string, fromEnd?: number, shown?: number }} state
- * @param {{ widths: number[], gap: number, room: number, focus?: number, focusKey?: string, ready?: boolean, fromEnd?: boolean }} o
+ * room, its start shows.
+ * @param {{ at?: number, over?: number, revealed?: string }} state
+ * @param {{ widths: number[], gap: number, room: number, focus?: number, focusKey?: string, ready?: boolean }} o
  */
-export function stripAt(state, { widths, gap, room, focus = -1, focusKey = "", ready = true, fromEnd = false }) {
+export function stripAt(state, { widths, gap, room, focus = -1, focusKey = "", ready = true }) {
   const total = widths.reduce((sum, w) => sum + w + gap, -gap), over = Math.max(0, total - room);
   state.at ??= 0;
-  if (fromEnd) {
-    // A wheel's move (at changed since the last frame) moves the place it holds.
-    if (state.shown !== undefined) state.fromEnd = (state.fromEnd ?? 0) + state.shown - state.at;
-    state.at = over - (state.fromEnd ?? 0);
-  }
   const key = `${focusKey}:${focus}:${room}:${widths[focus] ?? 0}`;
   if (focus >= 0 && room > 0 && ready && key !== state.revealed) {
     state.revealed = key;
@@ -29,7 +24,6 @@ export function stripAt(state, { widths, gap, room, focus = -1, focusKey = "", r
   }
   state.at = Math.max(0, Math.min(state.at, over));
   state.over = over;
-  if (fromEnd) { state.fromEnd = over - state.at; state.shown = state.at; } else state.shown = undefined;
   return state.at;
 }
 
